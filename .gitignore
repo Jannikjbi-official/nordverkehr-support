@@ -52,3 +52,7 @@ next-env.d.ts
 
 # lokales Postgres (npm run db:dev)
 /.data
+
+# Server: NEXT_PUBLIC-Werte fürs Bauen (vom Admin-Panel gepflegt)
+build-public.env
+docker-compose.server.yml

@@ -70,18 +70,34 @@ export function buildLogLine(line: string, opts: { url?: string | null; tone?: "
 /** Support-Panel im Ticket-Channel */
 export function buildPanelMessage(input: { helpUrl: string; requestsUrl: string }): RESTPostAPIChannelMessageJSONBody {
   return v2Message(BRAND_COLOR, [
+    // Großes Banner oben (liegt im Portal unter /support-banner.png)
+    { type: 12, items: [{ media: { url: LOGO_URL.replace(/\/logo\.png$/, "/support-banner.png") } }] } as never,
     section(
       [
         `-# NORDVERKEHR // SUPPORT`,
-        `## Wobei können wir *helfen?*`,
-        "Technikproblem, Spielerbeschwerde, Bug oder Frage zum Regelwerk? Mach ein Ticket auf – kurz ausfüllen, der Rest läuft im Portal.",
+        `# Wobei können wir *helfen?*`,
+        "Such dir aus, worum es geht – dann landet dein Anliegen direkt bei den richtigen Leuten.",
       ],
       LOGO_URL,
     ),
-    separator(),
+    separator(true, 2),
     text(
-      "**Ticket** – für Probleme und Fragen. Antworten vom Team bekommst du per DM, den Verlauf im Portal.\n**Antrag** – für formelle Sachen mit Entscheidung: Entbannung, Einspruch, Namensänderung, Rückerstattung … Ausgefüllt wird immer im Portal.\n\n-# Beschwerden über ein Teammitglied bitte nur im Portal – die landen direkt bei der Leitung.",
+      [
+        "### 🎮 Spiel & Roleplay  →  Portal",
+        "Alles, was mit **IC**, dem Spiel oder dem Server zu tun hat: Technik & Verbindung, Bugs, Spielerbeschwerden, Fragen zum Regelwerk, Shop & Zahlung.",
+        "> 🎫 **Ticket** – für Probleme und Fragen. Antworten vom Team bekommst du per DM, den Verlauf im Portal.",
+        "> 📄 **Antrag** – für formelle Sachen mit Entscheidung: Entbannung, Einspruch, Namensänderung, Rückerstattung …",
+      ].join("\n"),
     ),
+    separator(true, 2),
+    text(
+      [
+        "### 💬 Discord  →  Discord-Ticket",
+        "Alles, was nur den **Discord** betrifft – Rollen, Kanäle, Nachrichten, Ärger im Chat oder im Voice – läuft über ein Discord-Ticket. Dafür kommt ein eigener Bot, bis dahin bitte noch etwas Geduld.",
+      ].join("\n"),
+    ),
+    separator(true, 2),
+    text("-# ⚠️ Beschwerden über ein Teammitglied bitte nur im Portal – die landen direkt bei der Leitung."),
     buttonRow(
       [
         { label: "Ticket erstellen", customId: ids.panelTicket, emoji: "🎫", style: 1 },
