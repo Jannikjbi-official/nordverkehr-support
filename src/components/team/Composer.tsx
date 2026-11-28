@@ -61,7 +61,8 @@ export function Composer({
 
   const insert = (t: ComposerTemplate) => {
     const { text } = renderTemplate(t.body, vars);
-    setBody((b) => (b.trim() ? `${b.trim()}\n\n${text}` : text));
+    // Immer nur EIN Baustein: ein neuer ersetzt den bisherigen Text komplett
+    setBody(text);
   };
 
   return (
