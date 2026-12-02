@@ -75,7 +75,7 @@ function categorySelect() {
           type: 3,
           custom_id: ids.categorySelect,
           placeholder: "Kategorie wählen …",
-          options: TICKET_CATEGORIES.map((c) => ({ label: c.label, value: c.key, description: c.description.slice(0, 100) })),
+          options: TICKET_CATEGORIES.filter((c) => !c.portalOnly).map((c) => ({ label: c.label, value: c.key, description: c.description.slice(0, 100) })),
         },
       ],
     },
@@ -85,6 +85,7 @@ function categorySelect() {
 function categoryModal(categoryKey: string) {
   const cat = getCategory(categoryKey);
   if (!cat) return ephemeral("Unbekannte Kategorie.");
+  if (cat.portalOnly) return ephemeral(`Das geht nur im Portal: ${publicEnv.appUrl}/tickets/neu?kategorie=${cat.key}`);
   const rows = [
     textInput("subject", "Betreff", { required: true, min: 4, max: 140, placeholder: "Kurz und knapp" }),
     ...cat.discordFields.slice(0, 3).map((f) => textInput(f.key, f.label, { style: f.style, required: f.required, max: f.max, placeholder: f.placeholder })),

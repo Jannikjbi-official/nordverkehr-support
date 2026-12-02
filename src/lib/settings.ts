@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { DEFAULT_OWNER_REPLY } from "@/lib/tickets/complaints";
 
 export const SETTINGS_SCHEMA = z.object({
   // Tickets
@@ -31,6 +32,9 @@ export const SETTINGS_SCHEMA = z.object({
   "ai.maxInputChars": z.number().int().min(1000).max(100_000),
   // Datenschutz
   "privacy.version": z.number().int().min(1),
+  // Teambeschwerden
+  "complaints.ownerDiscordIds": z.string().max(400).regex(/^[\d\s,;]*$/, "Nur Discord-IDs, mit Komma getrennt."),
+  "complaints.ownerReply": z.string().trim().min(20, "Die automatische Antwort braucht mindestens 20 Zeichen.").max(2000),
 });
 
 export type Settings = z.infer<typeof SETTINGS_SCHEMA>;
@@ -57,9 +61,11 @@ export const DEFAULT_SETTINGS: Settings = {
   "ai.tokensPerUserPerDay": 200_000,
   "ai.maxInputChars": 20_000,
   "privacy.version": 1,
+  "complaints.ownerDiscordIds": "",
+  "complaints.ownerReply": DEFAULT_OWNER_REPLY,
 };
 
-export const SETTING_LABELS: Record<SettingKey, { label: string; help?: string; group: string }> = {
+export const SETTING_LABELS: Record<SettingKey, { label: string; help?: string; group: string; multiline?: boolean }> = {
   "tickets.maxOpen": { label: "Max. offene Tickets pro Spieler", group: "Tickets" },
   "tickets.autoCloseDays": { label: "Auto-Schließen nach … Tagen ohne Antwort", help: "Gilt im Status „wartet auf Spieler“.", group: "Tickets" },
   "tickets.reminderHours": { label: "Erinnerung … Stunden vorher", group: "Tickets" },
@@ -80,6 +86,12 @@ export const SETTING_LABELS: Record<SettingKey, { label: string; help?: string; 
   "ai.tokensPerUserPerDay": { label: "Tokens pro Person und Tag", group: "KI" },
   "ai.maxInputChars": { label: "Max. Zeichen Eingabe pro Anfrage", group: "KI" },
   "privacy.version": { label: "Version des Datenschutz-Hinweises", help: "Erhöhen = alle müssen den Hinweis neu bestätigen.", group: "Datenschutz" },
+  "complaints.ownerDiscordIds": {
+    label: "Inhaber (Discord-IDs)",
+    help: "Richtet sich eine Teambeschwerde nur gegen diese Personen, antwortet das System automatisch. Mehrere mit Komma trennen; leer = aus.",
+    group: "Teambeschwerden",
+  },
+  "complaints.ownerReply": { label: "Automatische Antwort", help: "{name} wird durch den Namen des Spielers ersetzt.", group: "Teambeschwerden", multiline: true },
 };
 
 let cache: { at: number; value: Settings } | null = null;

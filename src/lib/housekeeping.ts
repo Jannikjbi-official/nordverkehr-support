@@ -4,7 +4,7 @@
  *  - Erinnerungen und Auto-Close, gelöste Tickets schließen
  *  - entschiedene Anträge archivieren, Löschfristen (1×/Tag)
  *
- * Ausgelöst durch den Vercel-Cron UND gedrosselt durch normale Seitenaufrufe
+ * Ausgelöst über die Team-Übersicht bzw. den Knopf in der Verwaltung, gedrosselt
  * (höchstens alle 5 Minuten, über eine Sperre in der DB – mehrere Instanzen
  * arbeiten nie gleichzeitig).
  */

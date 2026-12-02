@@ -1,5 +1,5 @@
 /**
- * Läuft beim Build (Vercel): Ist eine Postgres-Datenbank verbunden, werden
+ * Läuft im Setup-Container (Deploy): Ist eine Postgres-Datenbank verbunden, werden
  * Tabellen und Indizes per `prisma db push` angelegt bzw. aktualisiert
  * (über die direkte Verbindung ohne Pooler). Ohne Datenbank-URL wird der
  * Schritt übersprungen – so baut das Projekt auch lokal und in CI ohne DB.

@@ -26,6 +26,8 @@ export interface TicketLike {
   creatorId: string;
   sensitivity: Sensitivity;
   accusedDiscordIds: string[];
+  /** Teambeschwerde: Mindeststufe (null = Moderation). Pflicht, damit kein Aufruf es vergisst. */
+  complaintLevel: TeamLevel | null;
 }
 
 /** Darf das Team-Mitglied das Ticket sehen (Team-Ansicht)? */
@@ -33,9 +35,22 @@ export function teamCanSeeTicket(viewer: Viewer, t: TicketLike): boolean {
   if (!atLeast(viewer.teamLevel, "SUPPORT")) return false;
   if (t.accusedDiscordIds.includes(viewer.discordId)) return false;
   if (t.sensitivity === "NORMAL") return true;
-  // Beschwerde über ein (noch) unbekanntes Teammitglied: nur die Leitung, bis jemand zugeordnet ist
-  if (t.sensitivity === "TEAM_COMPLAINT" && t.accusedDiscordIds.length === 0) return viewer.teamLevel === "LEITUNG";
+  if (t.sensitivity === "TEAM_COMPLAINT") {
+    // Beschwerde über ein (noch) unbekanntes Teammitglied: nur die Leitung, bis jemand zugeordnet ist
+    if (t.accusedDiscordIds.length === 0) return viewer.teamLevel === "LEITUNG";
+    return atLeast(viewer.teamLevel, t.complaintLevel === "LEITUNG" ? "LEITUNG" : "MODERATION");
+  }
   return atLeast(viewer.teamLevel, "MODERATION");
+}
+
+/**
+ * Wer bearbeitet eine Teambeschwerde? Immer eine Stufe über der betroffenen Person:
+ * Support → Moderation und Leitung; Moderation, Leitung oder unbekannt → nur die Leitung
+ * (die beschuldigte Person selbst sieht es ohnehin nie). Der Spieler kann „nur Leitung“ wählen.
+ */
+export function complaintLevelFor(accusedLevels: TeamLevel[], onlyLeitung = false): TeamLevel {
+  if (onlyLeitung || accusedLevels.length === 0) return "LEITUNG";
+  return accusedLevels.some((l) => atLeast(l, "MODERATION")) ? "LEITUNG" : "MODERATION";
 }
 
 /** Spieler-Ansicht: nur eigene Tickets. */
@@ -50,7 +65,13 @@ export function ticketTeamWhere(viewer: Viewer): Prisma.TicketWhereInput {
     viewer.teamLevel === "LEITUNG"
       ? {}
       : atLeast(viewer.teamLevel, "MODERATION")
-        ? { OR: [{ sensitivity: { not: "TEAM_COMPLAINT" } }, { accusedDiscordIds: { isEmpty: false } }] }
+        ? {
+            OR: [
+              { sensitivity: { not: "TEAM_COMPLAINT" } },
+              // Teambeschwerde mit zugeordneter Person – außer sie ist der Leitung vorbehalten
+              { AND: [{ accusedDiscordIds: { isEmpty: false } }, { OR: [{ complaintLevel: null }, { complaintLevel: { not: "LEITUNG" } }] }] },
+            ],
+          }
         : { sensitivity: "NORMAL" };
   return { AND: [{ NOT: { accusedDiscordIds: { has: viewer.discordId } } }, level] };
 }

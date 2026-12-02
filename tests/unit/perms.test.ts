@@ -20,10 +20,11 @@ const mod2 = v("MODERATION", "301");
 const lead = v("LEITUNG", "400");
 const player = v("NONE", "100");
 
-const ticket = (o: Partial<{ sensitivity: "NORMAL" | "MOD_ONLY" | "TEAM_COMPLAINT"; accusedDiscordIds: string[]; creatorId: string }> = {}) => ({
+const ticket = (o: Partial<{ sensitivity: "NORMAL" | "MOD_ONLY" | "TEAM_COMPLAINT"; accusedDiscordIds: string[]; creatorId: string; complaintLevel: "MODERATION" | "LEITUNG" | null }> = {}) => ({
   creatorId: o.creatorId ?? player.userId,
   sensitivity: o.sensitivity ?? "NORMAL",
   accusedDiscordIds: o.accusedDiscordIds ?? [],
+  complaintLevel: o.complaintLevel ?? null,
 });
 
 describe("Rollenrechte: Tickets", () => {

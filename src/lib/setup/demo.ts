@@ -124,9 +124,9 @@ export async function seedDemo(db: PrismaClient, log: (m: string) => void = () =
   });
   await ticket({
     creator: "finn",
-    category: "beschwerde",
+    category: "teambeschwerde",
     subject: "Beschwerde über Supporter",
-    fields: { date: new Date(Date.now() - 1 * DAY).toISOString().slice(0, 10), time: "18:00", involved: "Supporter Jonas", noClip: true, noClipReason: "War im Support-Talk, keine Aufnahme", teamComplaint: true },
+    fields: { situation: "Im Support / in einem Ticket", date: new Date(Date.now() - 1 * DAY).toISOString().slice(0, 10), time: "18:00" },
     status: "OPEN",
     sensitivity: "TEAM_COMPLAINT",
     accused: ["jonas"],

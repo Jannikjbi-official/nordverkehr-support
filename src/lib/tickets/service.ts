@@ -3,7 +3,7 @@
  * Bewertung. Tickets laufen nur im Portal – Discord dient nur für DMs und das Panel.
  * Rechte werden HIER geprüft (zusätzlich zu Seiten/Actions).
  */
-import type { Prisma, Sensitivity, TicketPriority, TicketStatus, User } from "@prisma/client";
+import type { Prisma, Sensitivity, TeamLevel, TicketPriority, TicketStatus, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { env, publicEnv } from "@/lib/env";
 import { audit } from "@/lib/audit";
@@ -12,8 +12,9 @@ import { nextPublicId } from "@/lib/ids";
 import { UserError } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { checkSpam } from "@/lib/spam";
-import { canReceiveTicket, sensitivityFor, teamCanSeeTicket, type Viewer } from "@/lib/perms";
-import { categoryLabel, fieldsSchema, getCategory, linkLines } from "@/lib/tickets/categories";
+import { fillComplaintReply, isOwnerOnlyComplaint, parseDiscordIdList } from "@/lib/tickets/complaints";
+import { canReceiveTicket, complaintLevelFor, sensitivityFor, teamCanSeeTicket, type Viewer } from "@/lib/perms";
+import { TEAM_COMPLAINT_CATEGORY, categoryLabel, fieldsSchema, getCategory, linkLines } from "@/lib/tickets/categories";
 import { ACTIVE_TICKET_STATUSES, TICKET_STATUS_LABEL, TICKET_STATUS_LABEL_TEAM, canTransition, statusAfterMessage } from "@/lib/tickets/status";
 import { clipProvider } from "@/lib/uploads/links";
 import { enqueue } from "@/lib/discord/outbox-db";
@@ -77,6 +78,35 @@ export interface CreateTicketInput {
   lenient?: boolean;
 }
 
+/**
+ * „Nur Leitung“ darf nie heißen „niemand“: Gibt es außer den Beschuldigten
+ * niemanden in der Leitung, bearbeitet die Moderation die Beschwerde.
+ */
+async function withLeitungFallback(level: TeamLevel, accusedDiscordIds: string[]): Promise<TeamLevel> {
+  if (level !== "LEITUNG" || accusedDiscordIds.length === 0) return level;
+  const others = await db.user.count({ where: { teamLevel: "LEITUNG", discordId: { notIn: accusedDiscordIds } } });
+  return others > 0 ? "LEITUNG" : "MODERATION";
+}
+
+async function sendOwnerComplaintReply(ticket: { id: string; publicId: string }, creator: User, settings: Awaited<ReturnType<typeof getSettings>>): Promise<string[]> {
+  const body = fillComplaintReply(settings["complaints.ownerReply"], displayName(creator));
+  const now = new Date();
+  await db.$transaction([
+    db.ticketMessage.create({ data: { ticketId: ticket.id, authorName: "System", kind: "SYSTEM", body } }),
+    db.ticket.update({ where: { id: ticket.id }, data: { status: "WAITING_PLAYER", waitingSince: now, firstResponseAt: now, lastTeamAt: now } }),
+    db.ticketEvent.create({ data: { ticketId: ticket.id, actorName: "System", type: "status", from: "OPEN", to: "WAITING_PLAYER" } }),
+  ]);
+  await audit("ticket.owner_complaint_reply", { targetType: "ticket", targetId: ticket.id });
+  if (!settings["tickets.dmOnReply"] || creator.dmOptOut || isTestDiscordId(creator.discordId)) return [];
+  const dm = await enqueue({
+    type: "DM",
+    discordUserId: creator.discordId,
+    purpose: "ticket_status",
+    message: buildTicketNoticeDm({ publicId: ticket.publicId, title: "Antwort zu deiner Beschwerde", body, url: ticketUrl(ticket.id) }),
+  });
+  return [dm.id];
+}
+
 export async function createTicket(input: CreateTicketInput) {
   const category = getCategory(input.category);
   if (!category) throw new UserError("Unbekannte Kategorie.");
@@ -104,14 +134,19 @@ export async function createTicket(input: CreateTicketInput) {
   const spam = checkSpam(body, { recentOwn: own.map((o) => o.body), recentOthers: others.map((o) => o.body), minLength: 10 });
   if (!spam.ok) throw new UserError(spam.reason);
 
-  // Beschwerde über Teammitglieder: nur Personen mit Team-Stufe, als Discord-IDs speichern
+  if (category.portalOnly && input.source === "DISCORD") throw new UserError("Diese Kategorie geht nur im Portal.");
+  // Beschwerde über Teammitglieder: nur Personen mit Team-Stufe, als Discord-IDs speichern.
+  // Wer sie bearbeitet, hängt davon ab, um wen es geht (complaintLevelFor).
+  const teamComplaint = category.key === TEAM_COMPLAINT_CATEGORY;
   let accusedDiscordIds: string[] = [];
-  if (category.key === "beschwerde" && fields.teamComplaint === true && input.accusedUserIds?.length) {
-    const accused = await db.user.findMany({ where: { id: { in: input.accusedUserIds.slice(0, 5) }, teamLevel: { not: "NONE" } }, select: { discordId: true } });
-    accusedDiscordIds = accused.map((a) => a.discordId).filter((id) => id !== input.creator.discordId);
+  let complaintLevel: TeamLevel | null = null;
+  if (teamComplaint) {
+    const accused = input.accusedUserIds?.length
+      ? await db.user.findMany({ where: { id: { in: input.accusedUserIds.slice(0, 5) }, teamLevel: { not: "NONE" }, NOT: { discordId: input.creator.discordId } }, select: { discordId: true, teamLevel: true } })
+      : [];
+    accusedDiscordIds = accused.map((a) => a.discordId);
+    complaintLevel = await withLeitungFallback(complaintLevelFor(accused.map((a) => a.teamLevel), fields.onlyLeitung === true), accusedDiscordIds);
   }
-  const teamComplaint = category.key === "beschwerde" && fields.teamComplaint === true;
-  if (teamComplaint && input.source === "DISCORD") throw new UserError("Beschwerden über Teammitglieder gehen nur im Portal.");
   const sensitivity: Sensitivity = teamComplaint ? "TEAM_COMPLAINT" : sensitivityFor(category.sensitivity, accusedDiscordIds);
 
   const links = [
@@ -133,6 +168,7 @@ export async function createTicket(input: CreateTicketInput) {
         creatorId: input.creator.id,
         sensitivity,
         accusedDiscordIds,
+        complaintLevel,
         lastPlayerAt: now,
         isTest: input.creator.isTest,
       },
@@ -149,6 +185,10 @@ export async function createTicket(input: CreateTicketInput) {
   // Log-Channel (sensible Tickets ohne Details)
   const logChannel = env().DISCORD_LOG_CHANNEL_ID;
   const jobIds: string[] = [];
+  // Beschwerde nur gegen den Inhaber: automatische Antwort (über ihm gibt es niemanden)
+  if (teamComplaint && isOwnerOnlyComplaint(accusedDiscordIds, parseDiscordIdList(settings["complaints.ownerDiscordIds"]))) {
+    jobIds.push(...(await sendOwnerComplaintReply(ticket, input.creator, settings)));
+  }
   if (logChannel && !ticket.isTest) {
     const line = sensitivity === "NORMAL" ? `🎫 Neues Ticket **${publicId}** · ${categoryLabel(category.key)} · ${subject.replace(/[*_`]/g, "")}` : `🔒 Neues vertrauliches Ticket **${publicId}** (nur Moderation/Leitung)`;
     jobIds.push((await enqueue({ type: "CHANNEL_MESSAGE", channelId: logChannel, message: buildLogLine(line, { url: teamTicketUrl(ticket.id) }), kind: "log" })).id);
@@ -332,9 +372,14 @@ export async function updateTicketMeta(input: { viewer: Viewer; actor: User; tic
     // Nur Moderation/Leitung darf Sichtbarkeit/Beschuldigte ändern
     if (input.viewer.teamLevel === "SUPPORT") throw new UserError("Sichtbarkeit ändern darf nur Moderation/Leitung.");
     if (input.accusedUserIds) {
-      const accused = await db.user.findMany({ where: { id: { in: input.accusedUserIds.slice(0, 5) }, teamLevel: { not: "NONE" } }, select: { discordId: true } });
+      const accused = await db.user.findMany({ where: { id: { in: input.accusedUserIds.slice(0, 5) }, teamLevel: { not: "NONE" } }, select: { discordId: true, teamLevel: true } });
       data.accusedDiscordIds = accused.map((a) => a.discordId);
-      if (accused.length) data.sensitivity = "TEAM_COMPLAINT";
+      if (accused.length) {
+        data.sensitivity = "TEAM_COMPLAINT";
+        // Nie herabstufen: einmal „nur Leitung“ bleibt „nur Leitung“
+        const wanted = t.complaintLevel === "LEITUNG" ? "LEITUNG" : complaintLevelFor(accused.map((a) => a.teamLevel));
+        data.complaintLevel = await withLeitungFallback(wanted, data.accusedDiscordIds);
+      }
       // Wer jetzt beschuldigt ist, darf das Ticket nicht mehr betreuen
       if (t.claimedById) {
         const claimer = await db.user.findUnique({ where: { id: t.claimedById }, select: { discordId: true } });

@@ -11,7 +11,7 @@ export class UploadError extends Error {}
  * Prüft den echten Bildinhalt (nicht nur den MIME-Header), dreht nach EXIF,
  * verkleinert auf max. 1920 px und speichert als WebP – dabei gehen alle
  * Metadaten (GPS, Kamera …) verloren. Ergebnis landet in der Datenbank
- * (Vercel hat kein dauerhaftes Dateisystem).
+ * (so gibt es kein zusätzliches Datei-Volume zu sichern).
  */
 export async function processImage(input: Buffer) {
   const sharp = (await import("sharp")).default;

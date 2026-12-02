@@ -1,7 +1,7 @@
 /**
  * Push-Signale über Pusher Channels (oder kompatibel, z. B. Soketi), damit neue
- * Nachrichten sofort erscheinen – Vercel-Funktionen können keine dauerhaften
- * Verbindungen halten. Ohne Konfiguration passiert hier nichts; die Seiten
+ * Nachrichten sofort erscheinen, ohne dass Seiten regelmäßig nachfragen.
+ * Ohne Konfiguration passiert hier nichts; die Seiten
  * fragen dann regelmäßig nach (siehe src/lib/live.ts).
  *
  * Signale werden pro Request gesammelt und NACH der Antwort (after) in einem

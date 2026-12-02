@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowRight, Lightbulb, ShieldWarning } from "@phosphor-icons/react/ssr";
-import { TICKET_CATEGORIES, fieldsSchema, getCategory, type FieldDef } from "@/lib/tickets/categories";
+import { TEAM_COMPLAINT_CATEGORY, TICKET_CATEGORIES, fieldsSchema, getCategory, type FieldDef } from "@/lib/tickets/categories";
 import { createTicketAction, suggestArticlesAction } from "@/app/actions/tickets";
 import { AttachmentInput, type AttachmentValue } from "@/components/AttachmentInput";
 import { NvIcon } from "@/components/icons";
@@ -107,7 +107,7 @@ export function TicketForm({ initialCategory, initialSubject, team, needsConsent
   }, [text, category]);
 
   const visibleFields = useMemo(() => (cat?.fields ?? []).filter((f) => !f.showIf || fields[f.showIf] === true), [cat, fields]);
-  const teamComplaint = category === "beschwerde" && fields.teamComplaint === true;
+  const teamComplaint = category === TEAM_COMPLAINT_CATEGORY;
 
   const submit = () => {
     setFormError(null);
@@ -199,11 +199,14 @@ export function TicketForm({ initialCategory, initialSubject, team, needsConsent
                   <p className="flex items-center gap-2 font-semibold text-sm">
                     <ShieldWarning size={18} aria-hidden /> Beschwerde über ein Teammitglied
                   </p>
-                  <p className="text-sm text-fg-2">
-                    Dein Ticket sieht nur die Moderation bzw. Leitung. Wer betroffen ist, sieht es nie. Weißt du nicht, wer es war? Dann lass die Auswahl leer, die Leitung kümmert sich.
-                  </p>
+                  <ul className="text-sm text-fg-2 list-disc pl-5 space-y-1">
+                    <li>Die Person, um die es geht, sieht dein Ticket <strong>nie</strong> – auch nicht, dass es existiert.</li>
+                    <li>Geht es um jemanden aus dem Support, kümmert sich die Moderation. Geht es um die Moderation oder Leitung, nur die Leitung.</li>
+                    <li>Weißt du nicht, wer es war? Lass die Auswahl leer – dann sieht es nur die Leitung.</li>
+                    <li>Nachteile hast du dadurch keine. Bleib bitte sachlich und schreib, was genau passiert ist.</li>
+                  </ul>
                   <fieldset>
-                    <legend className="nv-field-label">Um wen geht es? (optional)</legend>
+                    <legend className="nv-field-label">Um wen geht es? (optional, bis zu 5)</legend>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {team.map((t) => (
                         <label key={t.id} className={`nv-pill cursor-pointer ${accused.includes(t.id) ? "nv-tone-accent" : "nv-tone-muted"}`}>

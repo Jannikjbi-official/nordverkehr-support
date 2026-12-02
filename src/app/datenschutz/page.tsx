@@ -85,7 +85,16 @@ export default async function PrivacyPage() {
           <h2 id="weitergabe">Wer die Daten sieht</h2>
           <p>
             Nur das Team – und auch das nicht komplett: Beschwerden über Teammitglieder, Entbannungen, Einsprüche und Rückerstattungen sieht nur Moderation/Leitung, und wer
-            selbst beschuldigt ist, sieht den Vorgang nie. Wir hosten bei Vercel (EU-Region Frankfurt) und Neon (Postgres-Datenbank, EU). Nachrichten an dich laufen über Discord.
+            selbst beschuldigt ist, sieht den Vorgang nie. Nachrichten an dich laufen über Discord.
+          </p>
+          <p>
+            <strong>Hosting:</strong> Das Support-Center und seine Datenbank laufen auf einem eigenen gemieteten Server von DeinServerHost.de (Christian Ralph Hennig,
+            Heusweiler) mit Standort bei Frankfurt am Main. Davor ist Cloudflare geschaltet (Schutz vor Angriffen, verschlüsselte Verbindung) – dabei wird deine
+            IP-Adresse technisch verarbeitet.
+          </p>
+          <p>
+            <strong>Live-Aktualisierung:</strong> Damit neue Antworten ohne Neuladen erscheinen, baut dein Browser eine Verbindung zu Pusher (Pusher Ltd., Server in der EU)
+            auf. Darüber geht nur ein leeres Signal „es gibt etwas Neues“ – keine Inhalte, keine Namen. Pusher sieht dabei technisch deine IP-Adresse.
           </p>
           <p>
             <strong>KI (optional):</strong> Ist die KI-Unterstützung eingeschaltet, kann das Team Antwort-Entwürfe und Zusammenfassungen über die Claude-API von Anthropic

@@ -1,7 +1,7 @@
 /**
  * Datenbank-Check für die Verwaltung: Region (aus dem Hostnamen, ohne
- * Zugangsdaten) und Antwortzeit – liegt die DB weit weg von den Vercel-
- * Funktionen (Frankfurt), wird jede Seite spürbar langsamer.
+ * Zugangsdaten) und Antwortzeit – liegt die DB weit weg vom App-Server,
+ * wird jede Seite spürbar langsamer.
  */
 import { db, resolveDatabaseUrl } from "@/lib/db";
 

@@ -5,7 +5,7 @@ import { saveSettingsAction } from "@/app/actions/admin";
 
 type Values = Record<string, string | number | boolean>;
 
-export function SettingsForm({ settings, labels }: { settings: Values; labels: Record<string, { label: string; help?: string; group: string }> }) {
+export function SettingsForm({ settings, labels }: { settings: Values; labels: Record<string, { label: string; help?: string; group: string; multiline?: boolean }> }) {
   const [values, setValues] = useState<Values>(settings);
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -39,6 +39,15 @@ export function SettingsForm({ settings, labels }: { settings: Values; labels: R
                         <span className="text-sm font-medium">{l.label}</span>
                         {l.help && <span className="block nv-help">{l.help}</span>}
                       </span>
+                    </label>
+                  );
+                }
+                if (l.multiline) {
+                  return (
+                    <label key={key} htmlFor={id} className="block sm:col-span-2">
+                      <span className="nv-field-label">{l.label}</span>
+                      <textarea id={id} className="nv-input mt-1 min-h-48" value={String(v)} maxLength={2000} onChange={(e) => setValues({ ...values, [key]: e.target.value })} />
+                      {l.help && <span className="nv-help block mt-1">{l.help}</span>}
                     </label>
                   );
                 }

@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { BUG_STATUSES, findPrivateData, isBugStatus, parseBugSort } from "@/lib/bugs/model";
 import { checkRefundDecision, refundResultText } from "@/lib/refunds/model";
 import { TICKET_CATEGORIES, displayFields, fieldsSchema, getCategory, linkLines } from "@/lib/tickets/categories";
-import { canIssueSanction, visibleSanctionKinds, type Viewer } from "@/lib/perms";
+import { canIssueSanction, complaintLevelFor, teamCanSeeTicket, visibleSanctionKinds, type Viewer } from "@/lib/perms";
 import { ids, parseCustomId } from "@/lib/discord/interactions";
 import { ratingSummary } from "@/lib/team/ratings";
 import { isActiveSanction } from "@/lib/sanctions";
 import { oldestOf, overviewPoint } from "@/lib/team/overview-model";
 import { bearerMatches } from "@/lib/cron";
+import { DEFAULT_OWNER_REPLY, fillComplaintReply, isOwnerOnlyComplaint, parseDiscordIdList } from "@/lib/tickets/complaints";
 
 const v = (teamLevel: Viewer["teamLevel"], discordId = "111"): Viewer => ({ userId: `u-${discordId}`, discordId, teamLevel });
 
@@ -188,5 +189,61 @@ describe("Team-Übersicht", () => {
     expect(bearerMatches(req(), "abc")).toBe(false);
     expect(bearerMatches(req("Bearer "), "")).toBe(false);
     expect(bearerMatches(req("Bearer undefined"), undefined)).toBe(false);
+  });
+});
+
+describe("Beschwerde über Teammitglied", () => {
+  const t = (o: Partial<{ accusedDiscordIds: string[]; complaintLevel: "MODERATION" | "LEITUNG" | null }>) => ({
+    creatorId: "p",
+    sensitivity: "TEAM_COMPLAINT" as const,
+    accusedDiscordIds: o.accusedDiscordIds ?? ["999"],
+    complaintLevel: o.complaintLevel ?? null,
+  });
+
+  it("eigene Kategorie, nur im Portal, vertraulich", () => {
+    const c = getCategory("teambeschwerde")!;
+    expect(c.sensitivity).toBe("TEAM_COMPLAINT");
+    expect(c.portalOnly).toBe(true);
+    expect(c.discordFields).toEqual([]);
+    expect(getCategory("beschwerde")!.fields.some((f) => f.key === "teamComplaint")).toBe(false);
+  });
+
+  it("eine Stufe über der betroffenen Person", () => {
+    expect(complaintLevelFor(["SUPPORT"])).toBe("MODERATION");
+    expect(complaintLevelFor(["SUPPORT", "MODERATION"])).toBe("LEITUNG");
+    expect(complaintLevelFor(["LEITUNG"])).toBe("LEITUNG");
+    expect(complaintLevelFor([])).toBe("LEITUNG");
+    expect(complaintLevelFor(["SUPPORT"], true)).toBe("LEITUNG");
+  });
+
+  it("Sichtbarkeit folgt der Stufe, die Beschuldigten nie", () => {
+    expect(teamCanSeeTicket(v("MODERATION", "1"), t({ complaintLevel: "MODERATION" }))).toBe(true);
+    expect(teamCanSeeTicket(v("MODERATION", "1"), t({ complaintLevel: null }))).toBe(true);
+    expect(teamCanSeeTicket(v("MODERATION", "1"), t({ complaintLevel: "LEITUNG" }))).toBe(false);
+    expect(teamCanSeeTicket(v("LEITUNG", "1"), t({ complaintLevel: "LEITUNG" }))).toBe(true);
+    expect(teamCanSeeTicket(v("LEITUNG", "999"), t({ complaintLevel: "LEITUNG" }))).toBe(false);
+    expect(teamCanSeeTicket(v("SUPPORT", "1"), t({ complaintLevel: "MODERATION" }))).toBe(false);
+    expect(teamCanSeeTicket(v("MODERATION", "1"), t({ accusedDiscordIds: [], complaintLevel: "MODERATION" }))).toBe(false);
+  });
+});
+
+describe("Beschwerde über den Inhaber", () => {
+  it("Discord-IDs aus dem Admin-Feld", () => {
+    expect(parseDiscordIdList(" 123456789012345678, 98765432109876543;123456789012345678 abc 12 ")).toEqual(["123456789012345678", "98765432109876543"]);
+    expect(parseDiscordIdList("")).toEqual([]);
+  });
+
+  it("automatische Antwort nur, wenn es ausschließlich um den Inhaber geht", () => {
+    const owner = ["111111111111111111"];
+    expect(isOwnerOnlyComplaint(["111111111111111111"], owner)).toBe(true);
+    expect(isOwnerOnlyComplaint(["111111111111111111", "222222222222222222"], owner)).toBe(false);
+    expect(isOwnerOnlyComplaint([], owner)).toBe(false);
+    expect(isOwnerOnlyComplaint(["111111111111111111"], [])).toBe(false);
+  });
+
+  it("Platzhalter und Standardtext", () => {
+    expect(fillComplaintReply("Moin {name}! {name}", "Mia")).toBe("Moin Mia! Mia");
+    expect(DEFAULT_OWNER_REPLY).toContain("{name}");
+    expect(DEFAULT_OWNER_REPLY).toContain("Inhaber");
   });
 });

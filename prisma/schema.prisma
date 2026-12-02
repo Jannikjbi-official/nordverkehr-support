@@ -399,6 +399,8 @@ model Ticket {
   sensitivity       Sensitivity    @default(NORMAL)
   /// Discord-IDs von Teammitgliedern, über die sich beschwert wird – sehen das Ticket nie
   accusedDiscordIds String[]       @default([])
+  /// Teambeschwerde: ab welcher Stufe sichtbar (null = wie bisher, Moderation). Nie für die beschuldigte Person.
+  complaintLevel    TeamLevel?
 
   // Zeiten für Automatik & Statistik
   firstResponseAt   DateTime?

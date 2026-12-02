@@ -2,6 +2,25 @@
 
 Neueste Änderungen oben.
 
+## 02.12.2026 – Beschwerde über Teammitglied, Bausteine, schlankes Deployment
+
+### Neu
+- **Eigene Ticket-Kategorie „Beschwerde über Teammitglied“** (nur im Portal, nie per Discord). Der Spieler wählt aus, um wen es geht (bis zu 5), dazu Ort, Datum, Uhrzeit und optional einen Clip. Die betroffene Person sieht das Ticket nie.
+- **Wer bearbeitet die Beschwerde?** Automatisch eine Stufe über der betroffenen Person: über Support → Moderation und Leitung; über Moderation oder Leitung, ohne Auswahl oder wenn der Spieler „Nur die Leitung“ ankreuzt → nur die Leitung. Ist die beschuldigte Person die einzige in der Leitung, übernimmt die Moderation (so landet keine Beschwerde im Nichts). Gilt für Liste, Ticket, Suche, Anhänge und Exporte.
+- **Beschwerde über den Inhaber:** Richtet sich eine Teambeschwerde nur gegen den Inhaber, antwortet das System automatisch (im Ticket und per DM). Discord-ID(s) und Text unter Team → Verwaltung → Einstellungen → „Teambeschwerden“.
+- **Spieler-Akte von Teammitgliedern:** Abschnitt „Beschwerden über …“ – nur für die, die diese Beschwerden ohnehin sehen dürfen, nie für die Person selbst.
+- **Neue Bausteine** für Spielerbeschwerden (angekommen, Angaben fehlen, Clip unvollständig, Maßnahme ergriffen, kein Regelverstoß) und Teambeschwerden (angekommen, Rückfrage, Gespräch geführt, berechtigt, Vorgehen war in Ordnung, eigentlich Einspruch). Neue Standard-Bausteine werden in bestehenden Datenbanken einmal nachgetragen; gelöschte kommen nicht zurück.
+
+### Geändert
+- „Spielerbeschwerde“ ist nur noch für Spieler – die Checkbox „betrifft ein Teammitglied“ ist durch die eigene Kategorie ersetzt.
+- Discord-Panel: Hinweis und Knopf „🛡️ Beschwerde über Teammitglied“ (Panel neu posten mit `/support-panel`).
+- **Datenschutzerklärung:** Hosting stimmt jetzt (eigener Server bei DeinServerHost.de, Standort bei Frankfurt am Main, davor Cloudflare) statt Vercel/Neon; Pusher (Live-Aktualisierung) ergänzt.
+- **Docker-Image viel kleiner:** Next.js „standalone“ statt komplettem Projektordner; läuft als Nutzer `node`. Schema-Abgleich und Basisdaten laufen in einem eigenen Setup-Image beim Deploy.
+- Vercel ist raus: `vercel.json` gelöscht, README (Architektur, Deployment, Variablen) und Code-Kommentare beschreiben den eigenen Server.
+
+### Technik
+- Neue Spalte `sup_tickets.complaintLevel` (additiv).
+
 ## 02.12.2026 – Team-Übersicht für jannikjbi.de
 
 ### Neu

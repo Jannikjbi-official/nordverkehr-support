@@ -6,3 +6,7 @@ node_modules
 !.env.example
 .mongo-data
 coverage
+.data
+tests
+docs
+tsconfig.tsbuildinfo

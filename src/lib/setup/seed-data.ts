@@ -245,6 +245,8 @@ export interface SeedTemplate {
   scope: "ticket" | "request" | "all";
   ticketCategory?: string;
   requestTypeSlug?: string;
+  /** Später ergänzt: wird in bestehenden Datenbanken einmal nachgetragen (gelöschte nicht erneut) */
+  added?: string;
 }
 
 export const TEMPLATES: SeedTemplate[] = [
@@ -277,6 +279,83 @@ export const TEMPLATES: SeedTemplate[] = [
     ticketCategory: "beschwerde",
     title: "Beschwerde: wird geprüft",
     body: "Moin {name},\n\nwir haben uns den Fall angeschaut und kümmern uns darum. Was mit der anderen Person passiert, sagen wir dir aus Datenschutzgründen nicht im Detail – aber es bleibt nicht liegen.\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "beschwerde",
+    added: "2026-12-02",
+    title: "Beschwerde: angekommen",
+    body: "Moin {name},\n\ndanke für deine Meldung – sie ist angekommen. Wir schauen uns die Situation an und hören, wenn nötig, auch die andere Seite. Das kann ein paar Tage dauern; du musst nichts weiter tun.\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "beschwerde",
+    added: "2026-12-02",
+    title: "Beschwerde: Angaben fehlen",
+    body: "Moin {name},\n\ndamit wir der Sache nachgehen können, brauchen wir noch:\n- den Ingame-Namen der Person (Discord-Name, falls bekannt)\n- wann ungefähr es war (Datum und Uhrzeit)\n- wo es passiert ist\n\nAntworte einfach hier im Ticket.\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "beschwerde",
+    added: "2026-12-02",
+    title: "Beschwerde: Clip unvollständig",
+    body: "Moin {name},\n\nim Clip sieht man leider nur einen Teil der Situation – die Vorgeschichte fehlt. Hast du eine längere Aufnahme (gern 1–2 Minuten vorher)? Dann schick uns bitte den Link (YouTube, Twitch oder Medal).\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "beschwerde",
+    added: "2026-12-02",
+    title: "Beschwerde: Maßnahme ergriffen",
+    body: "Moin {name},\n\nwir haben den Fall geprüft und gegen die beteiligte Person Maßnahmen ergriffen. Was genau, sagen wir aus Datenschutzgründen nicht – aber deine Meldung hat etwas bewirkt. Danke dafür!\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "beschwerde",
+    added: "2026-12-02",
+    title: "Beschwerde: kein Regelverstoß",
+    body: "Moin {name},\n\nwir haben uns die Situation genau angeschaut. Aus unserer Sicht liegt hier kein Regelverstoß vor, weil … \n\nDas Regelwerk zum Nachlesen: {regelwerk_link}\n\nWenn du noch etwas ergänzen möchtest, schreib gern hier.\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "teambeschwerde",
+    added: "2026-12-02",
+    title: "Teambeschwerde: angekommen",
+    body: "Moin {name},\n\ndanke, dass du dich meldest. Deine Beschwerde ist vertraulich: Das betroffene Teammitglied sieht sie nicht. Wir schauen uns das in Ruhe an und hören auch die andere Seite. Nachteile hast du durch die Meldung keine.\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "teambeschwerde",
+    added: "2026-12-02",
+    title: "Teambeschwerde: Rückfrage",
+    body: "Moin {name},\n\ndamit wir den Fall richtig einordnen können, brauchen wir noch:\n- wann genau es war (Datum, Uhrzeit)\n- wo (im Spiel, in einem Ticket – dann gern die Ticket-Nummer – oder im Discord)\n- einen Clip oder Screenshots, falls vorhanden\n\nAntworte einfach hier. Das bleibt vertraulich.\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "teambeschwerde",
+    added: "2026-12-02",
+    title: "Teambeschwerde: Gespräch geführt",
+    body: "Moin {name},\n\nwir haben mit dem Teammitglied gesprochen und den Fall aufgearbeitet. Was intern daraus folgt, sagen wir nicht im Detail – aber deine Meldung wurde ernst genommen. Danke, dass du das angesprochen hast.\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "teambeschwerde",
+    added: "2026-12-02",
+    title: "Teambeschwerde: berechtigt",
+    body: "Moin {name},\n\nwir haben uns den Fall angeschaut – du hattest recht, so hätte das nicht laufen dürfen. Dafür entschuldigen wir uns im Namen des Teams. Wir haben es mit der Person besprochen, damit so etwas nicht wieder vorkommt.\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "teambeschwerde",
+    added: "2026-12-02",
+    title: "Teambeschwerde: Vorgehen war in Ordnung",
+    body: "Moin {name},\n\nwir haben den Fall geprüft und mit dem Teammitglied gesprochen. Aus unserer Sicht war das Vorgehen in Ordnung, weil … \n\nWir verstehen, dass sich das für dich anders angefühlt hat. Wenn du noch etwas ergänzen möchtest, schreib gern hier.\n\nGruß, {teammitglied}",
+  },
+  {
+    scope: "ticket",
+    ticketCategory: "teambeschwerde",
+    added: "2026-12-02",
+    title: "Teambeschwerde: eigentlich Einspruch",
+    body: "Moin {name},\n\nso wie du es beschreibst, geht es vor allem um eine Verwarnung oder Strafe, die du für falsch hältst. Dafür gibt es den Antrag „Einspruch“ im Portal unter „Anträge“ – den prüfen Teammitglieder, die mit der Strafe nichts zu tun hatten. Die Beschwerde über das Verhalten bleibt davon unberührt.\n\nGruß, {teammitglied}",
   },
   { scope: "ticket", ticketCategory: "bug", title: "Bug: weitergegeben", body: "Moin {name},\n\ndanke für die genaue Meldung! Ich hab den Bug an die Entwicklung weitergegeben. Wann er behoben ist, können wir noch nicht sagen – im Changelog auf nordverkehr.xyz siehst du, wenn es soweit ist.\n\nGruß, {teammitglied}" },
   { scope: "ticket", ticketCategory: "regelwerk", title: "Regelwerk: Verweis", body: "Moin {name},\n\ngute Frage. Die Antwort steht im Regelwerk: {regelwerk_link}\n\nKurz gesagt: … \n\nWenn noch was unklar ist, frag gern nach." },

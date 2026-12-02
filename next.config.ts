@@ -10,14 +10,16 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Schlankes Docker-Image: nur server.js + die wirklich benötigten Pakete (siehe Dockerfile)
+  output: "standalone",
   poweredByHeader: false,
   images: {
     remotePatterns: [{ protocol: "https", hostname: "cdn.discordapp.com" }],
   },
   serverExternalPackages: ["sharp", "@discordjs/rest"],
-  // Kleinere Server-Funktionen (weniger Speicher pro Deployment auf Vercel):
-  // Prisma bringt Engines für alle Datenbanken/Laufzeiten mit, sharp Varianten
-  // für andere Systeme – gebraucht wird nur die native Postgres-Engine (Linux, glibc).
+  // Kleineres Image: Prisma bringt Engines für alle Datenbanken/Laufzeiten mit,
+  // sharp Varianten für andere Systeme – gebraucht wird nur, was im Alpine-Container
+  // (Linux, musl) läuft.
   outputFileTracingExcludes: {
     "*": [
       // Prisma läuft ohne Rust-Engine (engineType "client" + pg-Adapter):
@@ -36,9 +38,9 @@ const nextConfig: NextConfig = {
       "node_modules/.prisma/client/wasm*",
       "node_modules/@prisma/engines/**",
       "node_modules/prisma/**",
-      // sharp: nur die Linux-glibc-Variante wird auf Vercel gebraucht
-      "node_modules/@img/sharp-libvips-linuxmusl-*/**",
-      "node_modules/@img/sharp-linuxmusl-*/**",
+      // sharp: nur die Linux-musl-Variante (Alpine) wird gebraucht
+      "node_modules/@img/sharp-libvips-linux-*/**",
+      "node_modules/@img/sharp-linux-*/**",
       "node_modules/@img/sharp-wasm32/**",
       "node_modules/@img/sharp-darwin-*/**",
       "node_modules/@img/sharp-win32-*/**",

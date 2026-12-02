@@ -89,12 +89,33 @@ export async function ensureBaseData(db: PrismaClient, log: (m: string) => void 
   }
   log(`Antragsarten neu: ${types}`);
 
-  if ((await db.messageTemplate.count()) === 0) {
+  // Bausteine: jeden Standard-Baustein genau einmal anlegen. Ältere Datenbanken ohne
+  // Merkliste: die ursprünglichen Bausteine zählen als angelegt (gelöschte nicht zurückholen).
+  const seededTitles = await seededTemplateTitles(db);
+  const known = seededTitles.size || !(await db.messageTemplate.count()) ? seededTitles : new Set(TEMPLATES.filter((t) => !t.added).map((t) => t.title));
+  const existingTitles = new Set((await db.messageTemplate.findMany({ select: { title: true } })).map((t) => t.title));
+  const toAdd = TEMPLATES.map((t, i) => ({ t, i })).filter(({ t }) => !known.has(t.title) && !existingTitles.has(t.title));
+  if (toAdd.length) {
     await db.messageTemplate.createMany({
-      data: TEMPLATES.map((t, i) => ({ title: t.title, body: t.body, scope: t.scope, ticketCategory: t.ticketCategory ?? null, requestTypeSlug: t.requestTypeSlug ?? null, order: i })),
+      data: toAdd.map(({ t, i }) => ({ title: t.title, body: t.body, scope: t.scope, ticketCategory: t.ticketCategory ?? null, requestTypeSlug: t.requestTypeSlug ?? null, order: i })),
     });
-    log(`Bausteine: ${TEMPLATES.length}`);
   }
+  const allTitles = [...new Set([...known, ...TEMPLATES.map((t) => t.title)])];
+  await db.setting.upsert({ where: { key: SEEDED_TEMPLATES_KEY }, create: { key: SEEDED_TEMPLATES_KEY, value: allTitles }, update: { value: allTitles } });
+  log(`Bausteine neu: ${toAdd.length}`);
+}
+
+const SEEDED_TEMPLATES_KEY = "seed.templateTitles";
+
+async function seededTemplateTitles(db: PrismaClient): Promise<Set<string>> {
+  const row = await db.setting.findUnique({ where: { key: SEEDED_TEMPLATES_KEY } });
+  return new Set(Array.isArray(row?.value) ? (row.value as unknown[]).filter((x): x is string => typeof x === "string") : []);
+}
+
+/** Gibt es Standard-Bausteine, die in dieser Datenbank noch nie angelegt wurden? */
+async function hasNewSeedTemplates(db: PrismaClient) {
+  const seeded = await seededTemplateTitles(db);
+  return TEMPLATES.some((t) => !seeded.has(t.title));
 }
 
 const SEEDED_ARTICLES_KEY = "seed.articleSlugs";
@@ -126,6 +147,13 @@ let ensured = false;
 export async function ensureBaseDataOnce(db: PrismaClient, log: (m: string) => void = (m) => console.log("[setup]", m)) {
   if (ensured) return;
   ensured = true;
-  if ((await db.helpCategory.count()) > 0 && (await db.requestType.count()) > 0 && !(await hasNewSeedArticles(db)) && (await seedContentVersion(db)) >= SEED_CONTENT_VERSION) return;
+  if (
+    (await db.helpCategory.count()) > 0 &&
+    (await db.requestType.count()) > 0 &&
+    !(await hasNewSeedArticles(db)) &&
+    !(await hasNewSeedTemplates(db)) &&
+    (await seedContentVersion(db)) >= SEED_CONTENT_VERSION
+  )
+    return;
   await ensureBaseData(db, log);
 }

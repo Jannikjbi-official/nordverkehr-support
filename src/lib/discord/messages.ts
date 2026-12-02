@@ -98,7 +98,7 @@ export function buildPanelMessage(input: { helpUrl: string; requestsUrl: string 
       ].join("\n"),
     ),
     separator(true, 2),
-    text("-# ⚠️ Beschwerden über ein Teammitglied bitte nur im Portal – die landen direkt bei der Leitung."),
+    text("-# 🛡️ Beschwerde über ein Teammitglied? Nur im Portal – vertraulich, die betroffene Person sieht sie nie. Geht es um die Moderation, sieht es nur die Leitung."),
     buttonRow(
       [
         { label: "Ticket erstellen", customId: ids.panelTicket, emoji: "🎫", style: 1 },
@@ -106,6 +106,9 @@ export function buildPanelMessage(input: { helpUrl: string; requestsUrl: string 
       ],
       { label: "Hilfe-Center", url: input.helpUrl },
     ),
-    linkButtons([{ label: "🐞 Bug-Tracker", url: `${input.helpUrl.replace(/\/$/, "")}/bugs` }]),
+    linkButtons([
+      { label: "🐞 Bug-Tracker", url: `${input.helpUrl.replace(/\/$/, "")}/bugs` },
+      { label: "🛡️ Beschwerde über Teammitglied", url: `${input.helpUrl.replace(/\/$/, "")}/tickets/neu?kategorie=teambeschwerde` },
+    ]),
   ]);
 }

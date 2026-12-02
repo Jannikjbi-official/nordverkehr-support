@@ -45,6 +45,7 @@ export const AUDIT_LABELS = {
   "bug.link": "Ticket mit Bug verknüpft",
   "refund.decide": "Rückerstattung entschieden",
   "refund.complete": "Rückerstattung erledigt",
+  "ticket.owner_complaint_reply": "Automatische Antwort auf Beschwerde über den Inhaber",
   "settings.update": "Einstellungen",
   "discord.setup": "Discord eingerichtet",
   "ai.request": "KI-Entwurf",

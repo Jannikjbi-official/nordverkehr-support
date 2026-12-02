@@ -5,6 +5,7 @@ import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { db } from "@/lib/db";
 import { requireTeam } from "@/lib/auth/session";
 import { LEVEL_LABEL } from "@/lib/auth/access";
+import { atLeast } from "@/lib/auth/access";
 import { canIssueSanction, canSeeSanctions, requestTeamWhere, ticketTeamWhere, visibleSanctionKinds } from "@/lib/perms";
 import { viewerOf } from "@/lib/tickets/service";
 import { categoryLabel } from "@/lib/tickets/categories";
@@ -27,13 +28,18 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
   const self = p.id === user.id;
   // Eigene Akte: keine Notizen/Strafen über sich selbst (könnten Beschwerden betreffen)
   const kinds = self ? [] : visibleSanctionKinds(viewer);
-  const [tickets, requests, notes, sanctions, members] = await Promise.all([
+  // Beschwerden ÜBER diese Person (Teammitglied): nur wer sie ohnehin sehen darf, nie die Person selbst
+  const showComplaints = !self && atLeast(viewer.teamLevel, "MODERATION");
+  const [tickets, requests, notes, sanctions, members, complaints] = await Promise.all([
     // Nur was die Person sehen darf – Beschwerden über sie selbst bleiben unsichtbar
     db.ticket.findMany({ where: { AND: [ticketTeamWhere(viewer), { creatorId: p.id }] }, orderBy: { createdAt: "desc" }, take: 100 }),
     db.request.findMany({ where: { AND: [requestTeamWhere(viewer, types), { applicantId: p.id }] }, orderBy: { createdAt: "desc" }, include: { type: { select: { title: true } } } }),
     self ? Promise.resolve([]) : db.playerNote.findMany({ where: { subjectId: p.id }, orderBy: { createdAt: "desc" }, include: { author: { select: { globalName: true, username: true } } } }),
     kinds.length ? db.sanction.findMany({ where: { subjectDiscordId: p.discordId, kind: { in: kinds } }, orderBy: { startsAt: "desc" } }) : Promise.resolve([]),
     listTeamMembers(),
+    showComplaints
+      ? db.ticket.findMany({ where: { AND: [ticketTeamWhere(viewer), { sensitivity: "TEAM_COMPLAINT", accusedDiscordIds: { has: p.discordId } }] }, orderBy: { createdAt: "desc" }, take: 50 })
+      : Promise.resolve([]),
   ]);
   const name = (u: { globalName: string | null; username: string }) => u.globalName || u.username;
   const rated = tickets.filter((t) => t.rating);
@@ -110,6 +116,31 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
                 tickets={tickets.map((t) => ({ id: t.id, label: `${t.publicId} · ${t.subject}` }))}
               />
               {!canSeeSanctions(viewer) && <p className="nv-help mt-3">Banns, Kicks, Jail und Geldstrafen sieht und trägt die Moderation/Leitung ein.</p>}
+            </section>
+          )}
+
+          {complaints.length > 0 && (
+            <section aria-labelledby="teambeschwerden" className="nv-card p-5 border-red-line">
+              <h2 id="teambeschwerden" className="nv-mono mb-1">
+                Beschwerden über {name(p)} ({complaints.length})
+              </h2>
+              <p className="nv-help mb-3">Vertraulich. {name(p)} sieht diese Liste und die Tickets nie.</p>
+              <ul className="grid gap-2">
+                {complaints.map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/team/tickets/${t.id}`} className="nv-card nv-card-hover p-3 flex flex-wrap items-center gap-2 text-sm">
+                      <span className="flex-1 min-w-[180px]">
+                        <span className="block font-medium">{t.subject}</span>
+                        <span className="text-xs text-muted">
+                          {t.publicId} · {formatRelative(t.createdAt)}
+                          {t.complaintLevel === "LEITUNG" ? " · nur Leitung" : ""}
+                        </span>
+                      </span>
+                      <TicketStatusBadge status={t.status} team />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

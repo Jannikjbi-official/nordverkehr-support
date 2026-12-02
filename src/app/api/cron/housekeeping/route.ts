@@ -4,7 +4,7 @@ import { acquireLease, runHousekeeping } from "@/lib/housekeeping";
 export const maxDuration = 60;
 
 /**
- * Hintergrundarbeiten (Vercel Cron bzw. externer Scheduler mit CRON_SECRET):
+ * Hintergrundarbeiten (externer Scheduler oder von Hand, mit CRON_SECRET):
  * Outbox, Discord-Abgleich, Erinnerungen, Auto-Close, Archivierung, Löschfristen.
  */
 export async function GET(req: Request) {

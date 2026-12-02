@@ -37,8 +37,8 @@ function getPusher(): Promise<PusherLike | null> {
 
 /**
  * Keine Hintergrund-Abfragen: Die Seite fragt NIE von selbst beim Server nach.
- * Ist Pusher eingerichtet, kommt bei Änderungen ein Signal (über Pusher, nicht
- * über Vercel) und die Seite lädt einmal nach. Ohne Pusher sieht man Neues beim
+ * Ist Pusher eingerichtet, kommt bei Änderungen ein Signal über Pusher und die
+ * Seite lädt einmal nach. Ohne Pusher sieht man Neues beim
  * nächsten Seitenaufruf.
  */
 export function usePushRefresh(channels: string[] = []) {

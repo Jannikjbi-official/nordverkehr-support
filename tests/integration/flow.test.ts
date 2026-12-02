@@ -227,10 +227,10 @@ describe("Tickets: Web + DM (ohne Discord-Threads)", () => {
     const ole = await user("ole.leitung");
     const { ticket } = await m.tickets.createTicket({
       creator: player,
-      category: "beschwerde",
+      category: "teambeschwerde",
       subject: "Problem mit der Leitung",
       body: "Ich wurde ohne Grund aus dem Talk geworfen.",
-      fields: { date: "2026-11-10", time: "20:00", involved: "Ole", noClip: true, noClipReason: "Keine Aufnahme", teamComplaint: true },
+      fields: { situation: "Im Discord", date: "2026-11-10", time: "20:00" },
       accusedUserIds: [ole.id],
       source: "WEB",
     });
@@ -359,5 +359,127 @@ describe("Team-Übersicht für jannikjbi.de", () => {
     const label = "Neue Tickets ohne Antwort";
     expect(b.punkte.find((p) => p.label === label)!.anzahl).toBe(a.punkte.find((p) => p.label === label)!.anzahl + 1);
     delete process.env.TEAM_UEBERSICHT_TOKEN;
+  });
+});
+
+describe("Beschwerde über Teammitglied (eigene Kategorie)", () => {
+  const playerOf = async (discordId: string, username: string) =>
+    m.db.user.upsert({ where: { discordId }, create: { discordId, username, discordCreatedAt: new Date("2020-01-01"), inGuild: true }, update: {} });
+  const complain = async (discordId: string, accused: string[], extra: Record<string, unknown> = {}) => {
+    const player = await playerOf(discordId, `beschwerde-${discordId.slice(-3)}`);
+    const ids = await Promise.all(accused.map(async (u) => (await user(u)).id));
+    const { ticket } = await m.tickets.createTicket({
+      creator: player,
+      category: "teambeschwerde",
+      subject: "Unfaire Behandlung",
+      body: `Fall ${discordId}: Ich wurde ohne Erklärung aus dem Support-Talk geworfen.`,
+      fields: { situation: "Im Discord", date: "2026-12-01", time: "21:00", ...extra },
+      accusedUserIds: ids,
+      source: "WEB",
+    });
+    return ticket;
+  };
+  const sees = async (username: string, ticketId: string) => {
+    const { v } = await viewer(username);
+    const inList = (await m.queries.listTeamTickets(v, { status: "alle" })).some((t) => t.id === ticketId);
+    const direct = await m.tickets.loadTicketForTeam(v, ticketId).then(() => true, () => false);
+    expect(inList, `${username}: Liste und Einzelansicht gleich`).toBe(direct);
+    return direct;
+  };
+
+  it("über Support: Moderation und Leitung, nie Support", async () => {
+    const t = await complain("610000000000000001", ["jonas.support"]);
+    expect(t.sensitivity).toBe("TEAM_COMPLAINT");
+    expect(t.complaintLevel).toBe("MODERATION");
+    expect(await sees("jonas.support", t.id)).toBe(false);
+    expect(await sees("hanna.mod", t.id)).toBe(true);
+    expect(await sees("ole.leitung", t.id)).toBe(true);
+  });
+
+  it("über Moderation: nur die Leitung – auch die andere Moderation nicht", async () => {
+    const t = await complain("610000000000000002", ["hanna.mod"]);
+    expect(t.complaintLevel).toBe("LEITUNG");
+    expect(await sees("hanna.mod", t.id)).toBe(false);
+    expect(await sees("kai.mod", t.id)).toBe(false);
+    expect(await sees("ole.leitung", t.id)).toBe(true);
+  });
+
+  it("Spieler wählt „nur Leitung“", async () => {
+    const t = await complain("610000000000000003", ["jonas.support"], { onlyLeitung: true });
+    expect(t.complaintLevel).toBe("LEITUNG");
+    expect(await sees("kai.mod", t.id)).toBe(false);
+    expect(await sees("ole.leitung", t.id)).toBe(true);
+  });
+
+  it("über die einzige Leitung: dann die Moderation – nie niemand", async () => {
+    const t = await complain("610000000000000004", ["ole.leitung"]);
+    expect(t.complaintLevel).toBe("MODERATION");
+    expect(await sees("ole.leitung", t.id)).toBe(false);
+    expect(await sees("hanna.mod", t.id)).toBe(true);
+  });
+
+  it("niemand ausgewählt: nur die Leitung", async () => {
+    const t = await complain("610000000000000005", []);
+    expect(await sees("hanna.mod", t.id)).toBe(false);
+    expect(await sees("ole.leitung", t.id)).toBe(true);
+  });
+
+  it("nicht über Discord", async () => {
+    const player = await playerOf("610000000000000006", "beschwerde-dc");
+    await expect(
+      m.tickets.createTicket({ creator: player, category: "teambeschwerde", subject: "Über Discord", body: "Versuch über das Discord-Formular.", fields: {}, source: "DISCORD", lenient: true }),
+    ).rejects.toThrow("nur im Portal");
+  });
+});
+
+describe("Beschwerde über den Inhaber und Bausteine", () => {
+  const playerOf = async (discordId: string, username: string) =>
+    m.db.user.upsert({ where: { discordId }, create: { discordId, username, discordCreatedAt: new Date("2020-01-01"), inGuild: true }, update: {} });
+  const complain = async (discordId: string, accused: string[]) => {
+    const player = await playerOf(discordId, `inhaber-${discordId.slice(-3)}`);
+    const ids = await Promise.all(accused.map(async (u) => (await user(u)).id));
+    return (await m.tickets.createTicket({ creator: player, category: "teambeschwerde", subject: "Über den Chef", body: `Fall ${discordId}: Ich finde die Entscheidung unfair.`, fields: { situation: "Im Discord", date: "2026-12-01", time: "21:00" }, accusedUserIds: ids, source: "WEB" })).ticket;
+  };
+
+  it("nur gegen den Inhaber: automatische Antwort, gemischt nicht", async () => {
+    const { saveSettings } = await import("@/lib/settings");
+    const ole = await user("ole.leitung");
+    await saveSettings({ "complaints.ownerDiscordIds": ole.discordId, "complaints.ownerReply": "Moin {name}, gegen den Inhaber kann niemand etwas machen." });
+
+    const t = await complain("620000000000000001", ["ole.leitung"]);
+    const sys = await m.db.ticketMessage.findMany({ where: { ticketId: t.id, kind: "SYSTEM" } });
+    expect(sys).toHaveLength(1);
+    expect(sys[0].body).toBe("Moin inhaber-001, gegen den Inhaber kann niemand etwas machen.");
+    const after = await m.db.ticket.findUniqueOrThrow({ where: { id: t.id } });
+    expect(after.status).toBe("WAITING_PLAYER");
+    expect(after.firstResponseAt).not.toBeNull();
+
+    const mixed = await complain("620000000000000002", ["ole.leitung", "jonas.support"]);
+    expect(await m.db.ticketMessage.count({ where: { ticketId: mixed.id, kind: "SYSTEM" } })).toBe(0);
+    await saveSettings({ "complaints.ownerDiscordIds": "" });
+    const off = await complain("620000000000000003", ["ole.leitung"]);
+    expect(await m.db.ticketMessage.count({ where: { ticketId: off.id, kind: "SYSTEM" } })).toBe(0);
+  });
+
+  it("neue Standard-Bausteine kommen einmal dazu, gelöschte nicht zurück", async () => {
+    const { ensureBaseData } = await import("@/lib/setup/base-seed");
+    const { TEMPLATES } = await import("@/lib/setup/seed-data");
+    const added = TEMPLATES.filter((t) => t.added).map((t) => t.title);
+    expect(added.length).toBeGreaterThanOrEqual(11);
+    expect(await m.db.messageTemplate.count({ where: { ticketCategory: "teambeschwerde" } })).toBe(6);
+
+    // Ältere Datenbank: ohne Merkliste und ohne die neuen Bausteine
+    await m.db.setting.deleteMany({ where: { key: "seed.templateTitles" } });
+    await m.db.messageTemplate.deleteMany({ where: { title: { in: added } } });
+    await m.db.messageTemplate.deleteMany({ where: { title: "Übernommen" } }); // vom Team gelöscht
+    await ensureBaseData(m.db);
+    expect(await m.db.messageTemplate.count({ where: { title: { in: added } } })).toBe(added.length);
+    expect(await m.db.messageTemplate.count({ where: { title: "Übernommen" } })).toBe(0);
+
+    // Team löscht einen neuen Baustein → bleibt weg
+    await m.db.messageTemplate.deleteMany({ where: { title: "Teambeschwerde: berechtigt" } });
+    await ensureBaseData(m.db);
+    expect(await m.db.messageTemplate.count({ where: { title: "Teambeschwerde: berechtigt" } })).toBe(0);
+    expect(await m.db.messageTemplate.count({ where: { title: "Beschwerde: angekommen" } })).toBe(1);
   });
 });

@@ -35,7 +35,12 @@ export interface TicketCategory {
   discordFields: { key: string; label: string; style: 1 | 2; required: boolean; placeholder?: string; max?: number }[];
   /** Hilfe-Kategorie für Artikelvorschläge */
   helpCategory?: string;
+  /** Nur im Portal (nie per Discord-Formular) */
+  portalOnly?: boolean;
 }
+
+/** Beschwerde über ein Teammitglied – eigene Kategorie, nur im Portal */
+export const TEAM_COMPLAINT_CATEGORY = "teambeschwerde";
 
 export const TICKET_CATEGORIES: TicketCategory[] = [
   {
@@ -66,7 +71,7 @@ export const TICKET_CATEGORIES: TicketCategory[] = [
     key: "beschwerde",
     label: "Spielerbeschwerde",
     short: "Beschwerde",
-    description: "Regelverstoß von anderen Spielern – oder Beschwerde über ein Teammitglied.",
+    description: "Regelverstoß von anderen Spielern. Geht es um ein Teammitglied? Dann „Beschwerde über Teammitglied“.",
     icon: "megaphone",
     sensitivity: "NORMAL",
     helpCategory: "regelwerk",
@@ -77,12 +82,6 @@ export const TICKET_CATEGORIES: TicketCategory[] = [
       { key: "clip", label: "Clip-Link", type: "url", help: `Erlaubt: ${CLIP_HOSTS_LABEL}. Ohne Clip können wir meist wenig machen.`, max: 300 },
       { key: "noClip", label: "Ich habe keinen Clip", type: "checkbox" },
       { key: "noClipReason", label: "Warum gibt es keinen Clip?", type: "text", showIf: "noClip", max: 300 },
-      {
-        key: "teamComplaint",
-        label: "Die Beschwerde betrifft ein Teammitglied",
-        type: "checkbox",
-        help: "Dann sieht nur die Moderation/Leitung dein Ticket – das betroffene Teammitglied nie. Läuft nur hier im Portal, nicht in Discord.",
-      },
     ],
     discordFields: [
       { key: "date", label: "Datum (TT.MM.JJJJ)", style: 1, required: true, max: 20 },
@@ -90,6 +89,34 @@ export const TICKET_CATEGORIES: TicketCategory[] = [
       { key: "involved", label: "Beteiligte Personen", style: 2, required: true, max: 1000 },
       { key: "clip", label: `Clip-Link (${CLIP_HOSTS_LABEL})`, style: 1, required: false, max: 300 },
     ],
+  },
+  {
+    key: TEAM_COMPLAINT_CATEGORY,
+    label: "Beschwerde über Teammitglied",
+    short: "Teambeschwerde",
+    description: "Ein Teammitglied hat sich falsch verhalten. Vertraulich – die betroffene Person sieht es nie.",
+    icon: "shield",
+    sensitivity: "TEAM_COMPLAINT",
+    portalOnly: true,
+    fields: [
+      {
+        key: "situation",
+        label: "Wo ist es passiert?",
+        type: "select",
+        required: true,
+        options: ["Im Spiel (Admin-Situation)", "Im Support / in einem Ticket", "Im Discord", "Sonstiges"],
+      },
+      { key: "date", label: "Datum", type: "date", required: true },
+      { key: "time", label: "Uhrzeit (ungefähr)", type: "time", required: true },
+      { key: "clip", label: "Clip-Link", type: "url", help: `Erlaubt: ${CLIP_HOSTS_LABEL}. Screenshots kannst du unten anhängen.`, max: 300 },
+      {
+        key: "onlyLeitung",
+        label: "Nur die Leitung soll das sehen",
+        type: "checkbox",
+        help: "Sonst sieht es – je nachdem, um wen es geht – auch die Moderation.",
+      },
+    ],
+    discordFields: [],
   },
   {
     key: "bug",

@@ -8,7 +8,7 @@ async function load(id: string) {
   if (!/^[a-z0-9]{10,40}$/i.test(id)) return null;
   return db.attachment.findUnique({
     where: { id },
-    include: { ticket: { select: { creatorId: true, sensitivity: true, accusedDiscordIds: true } }, request: { select: { applicantId: true, type: { select: { visibleFrom: true } } } } },
+    include: { ticket: { select: { creatorId: true, sensitivity: true, accusedDiscordIds: true, complaintLevel: true } }, request: { select: { applicantId: true, type: { select: { visibleFrom: true } } } } },
   });
 }
 

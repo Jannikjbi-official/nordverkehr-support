@@ -5,7 +5,7 @@ import { channelsForMutation, notifyChanged } from "@/lib/realtime";
 /**
  * Eine PrismaClient-Instanz pro Prozess (auch über Hot-Reloads hinweg).
  * Wird lazy erzeugt, damit `next build` ohne Datenbank durchläuft.
- * Datenbank: PostgreSQL (z. B. Neon über die Vercel-Integration).
+ * Datenbank: PostgreSQL (auf dem Server der Container „db“).
  */
 const globalForPrisma = globalThis as unknown as { __nvsPrisma?: PrismaClient };
 
@@ -13,7 +13,7 @@ type Env = Record<string, string | undefined>;
 
 const isPostgresUrl = (v: string | undefined): v is string => !!v && /^postgres(ql)?:\/\//i.test(v.trim());
 
-/** Laufzeit-Verbindung (gepoolt), in dieser Reihenfolge. Neon/Vercel legen je nach Präfix eigene Namen an. */
+/** Laufzeit-Verbindung, in dieser Reihenfolge (die weiteren Namen nutzen manche Postgres-Anbieter). */
 export const DATABASE_URL_KEYS = ["DATABASE_URL", "DATABASE_POSTGRES_PRISMA_URL", "POSTGRES_PRISMA_URL", "DATABASE_POSTGRES_URL", "POSTGRES_URL"] as const;
 /** Direkte Verbindung (ohne Pooler) – für Schema-Änderungen per `prisma db push`. */
 export const DIRECT_URL_KEYS = ["DATABASE_URL_UNPOOLED", "DATABASE_POSTGRES_URL_NON_POOLING", "POSTGRES_URL_NON_POOLING", "DIRECT_URL"] as const;

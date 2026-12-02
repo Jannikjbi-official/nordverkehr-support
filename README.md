@@ -9,10 +9,10 @@ Hilfe-Center, Tickets und Anträge für **Nordverkehr** (Hamburg-Roleplay, Start
 ## Inhalt
 
 - [Funktionen](#funktionen)
-- [Architektur: Vercel ohne Worker](#architektur-vercel-ohne-worker)
+- [Architektur: ein Container, kein Worker](#architektur-ein-container-kein-worker)
 - [Ein Bot, zwei Apps](#ein-bot-zwei-apps)
 - [Schnellstart (lokal)](#schnellstart-lokal)
-- [Deployment](#deployment) – GitHub, Vercel, Domain, Discord, Datenbank
+- [Deployment](#deployment) – Server (Docker), Auto-Deploy, Domain, Discord
 - [Umgebungsvariablen](#umgebungsvariablen)
 - [Rollen & Rechte](#rollen--rechte)
 - [Betrieb](#betrieb) – Hintergrundarbeiten, Worker-Frage, KI, Datenschutz
@@ -36,7 +36,7 @@ Hilfe-Center, Tickets und Anträge für **Nordverkehr** (Hamburg-Roleplay, Start
 - **Rückerstattung:** nur Moderation/Leitung sieht und prüft; Ergebnis (genehmigt / teilweise / abgelehnt) mit „was wird erstattet“ und Begründung, die der Spieler im Ticket und per DM bekommt; danach „im Spiel erstattet“ abhaken.
 - Vor dem Absenden: passende Hilfe-Artikel („Vielleicht hilft dir das schon“).
 - Anhänge: Screenshots (neu codiert, ohne Metadaten, max. 8 MB, max. 5) und Clip-Links (YouTube, Twitch, Medal).
-- **Discord:** Panel mit Knopf → Kategorie-Auswahl → Formular → Ticket im Portal. Geschrieben wird **nur im Portal** (keine Threads, kein Abgleich – spart Rechenzeit auf Vercel); Discord liefert DMs bei Antworten und die Bewertungs-Knöpfe.
+- **Discord:** Panel mit Knopf → Kategorie-Auswahl → Formular → Ticket im Portal. Geschrieben wird **nur im Portal** (keine Threads, kein Abgleich); Discord liefert DMs bei Antworten und die Bewertungs-Knöpfe.
 - Status offen → in Bearbeitung → wartet auf Spieler → gelöst → geschlossen, automatisch nach Antworten. DM vom NV Lotse bei jeder Antwort (abschaltbar).
 - Bewertung 1–5 Sterne + Kommentar nach dem Schließen – im Portal oder per Knopf in der DM (danach „Kommentar hinzufügen“ öffnet ein Discord-Fenster), Auto-Schließen nach X Tagen mit Erinnerung vorher, Transkript für Spieler und Team.
 
@@ -61,21 +61,21 @@ Hilfe-Center, Tickets und Anträge für **Nordverkehr** (Hamburg-Roleplay, Start
 
 ---
 
-## Architektur: Vercel ohne Worker
+## Architektur: ein Container, kein Worker
 
-Vercel-Funktionen sind serverless – ein dauerhaft verbundener Discord-Bot (Gateway) läuft dort nicht. Das Support-Center braucht **keinen Dauer-Worker**:
+Das Support-Center läuft als **ein Docker-Container** auf einem eigenen Server (DeinServerHost.de, Standort bei Frankfurt am Main), daneben Postgres im selben Compose-Projekt. Davor: Cloudflare → Caddy (Reverse Proxy) → Container. Einen dauerhaft verbundenen Discord-Bot (Gateway) braucht das Support-Center **nicht**:
 
 ```
- Spieler/Team (Browser) ──► support.nordverkehr.xyz (Vercel, fra1) ──► Neon Postgres (eu-central-1)
-                               │  Seiten, Server Actions, API
- Discord (HTTP-Interaktionen) ─┤  /api/discord/interactions  ── Weiterleitung ──► bewerbung.nordverkehr.xyz
-                               │  Outbox → Discord REST (DMs, Log)
-                               └─ keine Hintergrund-Jobs: alles läuft nur auf Abruf
+ Spieler/Team (Browser) ──► Cloudflare ──► Caddy ──► nv-support (Next.js, Standalone) ──► Postgres (Container „db“)
+                                                       │  Seiten, Server Actions, API
+ Discord (HTTP-Interaktionen) ─────────────────────────┤  /api/discord/interactions  ── Weiterleitung ──► bewerbung.nordverkehr.xyz
+                                                       │  Outbox → Discord REST (DMs, Log)
+                                                       └─ keine Hintergrund-Jobs: alles läuft nur auf Abruf
 ```
 
 | Richtung | Wie |
 |---|---|
-| Knöpfe, Formulare, Slash-Befehle | HTTP-Interactions-Endpoint auf Vercel (Signatur geprüft) |
+| Knöpfe, Formulare, Slash-Befehle | HTTP-Interactions-Endpoint (Signatur geprüft) |
 | Web → Discord | Outbox: Nachricht wird gespeichert und sofort per REST gepostet; Wiederholung mit Backoff |
 | Discord → Web | nur über Panel/Formular (neues Ticket) und Bewertungs-Knöpfe – Antworten laufen ausschließlich im Portal |
 | Auto-Close, Erinnerungen, Löschfristen | **nur auf Abruf:** wenn das Team die Team-Übersicht öffnet (höchstens alle 30 Min., Sperre in der DB) oder per Knopf in der Verwaltung – keine Cron-Jobs, keine Arbeit bei normalen Seitenaufrufen |
@@ -103,9 +103,9 @@ cd nordverkehr-bewerbungsportal
 git apply ../nordverkehr-support/docs/bewerbungsportal-interactions.patch
 ```
 
-Danach im Bewerbungsportal (Vercel) `DISCORD_INTERACTIONS_ROUTER_URL=https://support.nordverkehr.xyz/api/discord/interactions` setzen und neu deployen.
+Danach im Bewerbungsportal `DISCORD_INTERACTIONS_ROUTER_URL=https://support.nordverkehr.xyz/api/discord/interactions` setzen und neu deployen.
 
-> Risiko: Discord erwartet eine Antwort in 3 Sekunden. Die Weiterleitung kostet einen zusätzlichen Hop (beide in `fra1`, typisch < 300 ms). Antwortet das Bewerbungsportal nicht, bekommt der Nutzer eine ehrliche Meldung statt „Interaktion fehlgeschlagen“. Fällt das Support-Center aus, gehen auch die Knöpfe des Bewerbungsportals nicht.
+> Risiko: Discord erwartet eine Antwort in 3 Sekunden. Die Weiterleitung kostet einen zusätzlichen Hop (beide auf demselben Server, typisch < 100 ms). Antwortet das Bewerbungsportal nicht, bekommt der Nutzer eine ehrliche Meldung statt „Interaktion fehlgeschlagen“. Fällt das Support-Center aus, gehen auch die Knöpfe des Bewerbungsportals nicht.
 
 ---
 
@@ -120,7 +120,7 @@ npm install
 cp .env.example .env
 ```
 
-In `.env` mindestens `AUTH_SECRET` setzen und für den Start ohne Discord `DEV_LOGIN="true"` eintragen (`DISCORD_GUILD_ID` leer lassen). Dann in einem eigenen Terminal ein lokales Postgres starten (eingebettet, ohne Docker; Port 54329, Daten in `.data/postgres`). Alternativ geht jede andere Postgres-Datenbank, z. B. ein eigener Neon-Branch – dann nur `DATABASE_URL` anpassen:
+In `.env` mindestens `AUTH_SECRET` setzen und für den Start ohne Discord `DEV_LOGIN="true"` eintragen (`DISCORD_GUILD_ID` leer lassen). Dann in einem eigenen Terminal ein lokales Postgres starten (eingebettet, ohne Docker; Port 54329, Daten in `.data/postgres`). Alternativ geht jede andere Postgres-Datenbank – dann nur `DATABASE_URL` anpassen:
 
 ```bash
 npm run db:dev
@@ -152,34 +152,35 @@ Das Repository heißt `nordverkehr-support`. Keine Secrets committen – `.env*`
 git push -u origin main
 ```
 
-### 2. Datenbank (Neon Postgres)
+### 2. Server (Docker Compose)
 
-- In Vercel unter *Storage* eine Neon-Datenbank anlegen und mit dem Projekt verbinden (Prefix `DATABASE`). Die Integration setzt `DATABASE_URL` (gepoolt, für die App) und `DATABASE_URL_UNPOOLED` (direkt, für Schema-Änderungen) – mehr ist nicht nötig. Andere Präfixe erkennt das Portal auch (`…_POSTGRES_PRISMA_URL`, `…_POSTGRES_URL_NON_POOLING`).
-- Region **Frankfurt (aws-eu-central-1)** wählen – gleiche Region wie die Vercel-Funktionen (`fra1`), sonst kostet jede Abfrage spürbar Zeit.
-- Neon schläft im Free-Plan nach einigen Minuten ohne Zugriffe ein; der erste Aufruf danach dauert dann etwas länger (das Portal wartet bis zu 15 s auf die Verbindung).
-- Tabellen (Präfix `sup_`) und Indizes legt der **Build automatisch** an (`scripts/build-db-push.mts`, idempotent; ohne Datenbank-URL übersprungen, abschaltbar mit `SKIP_DB_PUSH=true`). Basisdaten (Kategorien, Artikel, Antragsarten, Bausteine) legt das Portal beim ersten Start einer leeren Datenbank **selbst** an – ohne Demo-Daten.
+Auf dem Server liegt das Projekt unter `/opt/nv-support`. Server-eigene Dateien (nicht im Repo): `.env` (alle [Umgebungsvariablen](#umgebungsvariablen)), `docker-compose.server.yml` (Dienste `db`, `nv-support`, `setup`, `presence`) und `build-public.env` (die `NEXT_PUBLIC_…`-Werte für den Build). Einstellungen pflegt man am einfachsten im Admin-Panel (Eintrag „Nordverkehr Support“).
 
-### 3. Vercel
+Das [`Dockerfile`](Dockerfile) baut zwei Images aus derselben Grundlage:
 
-1. *Add New → Project* → GitHub-Repo `nordverkehr-support` importieren. Framework „Next.js“ wird erkannt.
-2. Build-Einstellungen kommen aus [`vercel.json`](vercel.json): `npm ci`, `npm run build` (= `prisma generate` → Schema-Abgleich der Datenbank → `next build`), Region `fra1`.
-3. **Node.js-Version:** *Settings → Build and Deployment → Node.js Version* auf **22.x** (oder höher) stellen (`engines` in `package.json`: `22.x`).
-4. Alle [Umgebungsvariablen](#umgebungsvariablen) unter *Settings → Environment Variables* eintragen (Production; `DEV_LOGIN` **nicht**).
-5. Deployen. Jeder Push auf `main` deployt automatisch, Pull Requests bekommen Preview-Deployments.
-6. **Keine Cron-Jobs:** Das Portal arbeitet nur auf Abruf (siehe [Hintergrundarbeiten](#hintergrundarbeiten)). `/api/cron/housekeeping` gibt es weiterhin – mit `Authorization: Bearer <CRON_SECRET>` kann man es bei Bedarf manuell oder über einen externen Scheduler aufrufen.
+| Image | Inhalt | Wofür |
+|---|---|---|
+| `nv-support` (Stufe `runner`) | nur `server.js`, die benötigten Pakete, `public/` und `.next/static` – Next.js „standalone“ | die laufende App, startet mit `node server.js` als Nutzer `node` |
+| `nv-support-setup` (Stufe `setup`) | kompletter Quelltext mit allen Werkzeugen (Prisma CLI, tsx) | Schema-Abgleich (`prisma db push`, ohne `--accept-data-loss`) und Basisdaten (Kategorien, Artikel, Antragsarten, Bausteine – nur Fehlendes, nie überschreiben) |
+
+```bash
+docker compose run --rm --build setup
+```
+```bash
+docker compose up -d --build nv-support
+```
+
+Würde eine Schema-Änderung Daten löschen, bricht `db push` ab – dann bewusst und von Hand entscheiden. Neue Standard-Bausteine und -Artikel werden einmal nachgetragen; was das Team gelöscht hat, kommt nicht zurück.
+
+### 3. Auto-Deploy
+
+`projekt-deploy@nv-support.timer` prüft regelmäßig den Branch aus `/etc/projekt-deploy/nv-support.conf`. Bei neuen Commits: App-Image bauen → `MIGRATE` (Setup: Schema + Basisdaten) → `docker compose up -d`. Schlägt Build oder Setup fehl, läuft die alte Version weiter. Log: `/var/log/projekt-deploy-nv-support.log` („OK: <commit> ist live“).
+
+**Keine Cron-Jobs:** Das Portal arbeitet nur auf Abruf (siehe [Hintergrundarbeiten](#hintergrundarbeiten)). `/api/cron/housekeeping` gibt es weiterhin – mit `Authorization: Bearer <CRON_SECRET>` kann man es bei Bedarf manuell oder über einen externen Scheduler aufrufen.
 
 ### 4. Domain `support.nordverkehr.xyz`
 
-1. Vercel → Projekt → *Settings → Domains* → `support.nordverkehr.xyz` hinzufügen.
-2. Beim Domain-Anbieter von `nordverkehr.xyz` einen **CNAME**-Eintrag anlegen:
-
-   | Typ | Name/Host | Wert/Ziel | TTL |
-   |---|---|---|---|
-   | CNAME | `support` | `cname.vercel-dns.com` | Standard (z. B. 3600) |
-
-   Zeigt Vercel unter *Domains* einen projektspezifischen Wert an (z. B. `…vercel-dns-0xx.com`), diesen verwenden. Liegt die Domain bei Cloudflare: Proxy (orange Wolke) für diesen Eintrag **aus**.
-3. Warten, bis Vercel „Valid Configuration“ zeigt – das SSL-Zertifikat kommt automatisch.
-4. `NEXT_PUBLIC_APP_URL` auf `https://support.nordverkehr.xyz` setzen und neu deployen.
+Die Domain liegt bei Cloudflare (Proxy an) und zeigt auf den Server. Caddy (im Compose-Projekt `toki-web`, Netzwerk `toki-edge`) leitet `support.nordverkehr.xyz` an `nv-support:3000` weiter und holt das Zertifikat selbst. `NEXT_PUBLIC_APP_URL` muss `https://support.nordverkehr.xyz` sein (steht in `build-public.env`, wird beim Bauen eingebaut).
 
 ### 5. Discord Developer Portal (App „NV Lotse“)
 
@@ -209,12 +210,12 @@ git push -u origin main
 | `NEXT_PUBLIC_BEWERBUNG_URL` | Link zum Bewerbungsportal | `https://bewerbung.nordverkehr.xyz` | optional (Standard) |
 | `NEXT_PUBLIC_DISCORD_INVITE` | Discord-Einladung | dauerhafter Invite-Link | optional (Standard) |
 | `NEXT_PUBLIC_RULES_URL` | Regelwerk | Standard `<Hauptseite>/regeln` | optional |
-| `DATABASE_URL` | Postgres, gepoolt (Neon) | setzt die Neon-Integration | ✅ |
-| `DATABASE_URL_UNPOOLED` | Postgres, direkt – für `db push` beim Build | setzt die Neon-Integration | empfohlen |
+| `DATABASE_URL` | Postgres (Container `db`) | `postgresql://support:<passwort>@db:5432/nordverkehr_support` | ✅ |
+| `DATABASE_URL_UNPOOLED` | Postgres direkt, nur nötig, wenn `DATABASE_URL` über einen Pooler läuft | – | optional |
 | `AUTH_SECRET` | Verschlüsselung der Sitzungen | `npx auth secret` | ✅ |
 | `AUTH_DISCORD_ID` | Discord-Login | Developer Portal → OAuth2 → Client ID | ✅ |
 | `AUTH_DISCORD_SECRET` | Discord-Login | Developer Portal → OAuth2 → Client Secret | ✅ |
-| `AUTH_TRUST_HOST` | Host-Header hinter Vercel vertrauen | `true` | ✅ |
+| `AUTH_TRUST_HOST` | Host-Header hinter Caddy/Cloudflare vertrauen | `true` | ✅ |
 | `DISCORD_BOT_TOKEN` | Bot „NV Lotse“ (derselbe wie im Bewerbungsportal) | Developer Portal → Bot → Token | ✅ |
 | `DISCORD_PUBLIC_KEY` | Signaturprüfung der Interaktionen | Developer Portal → General → Public Key | optional (sonst per Token geholt) |
 | `DISCORD_GUILD_ID` | Nordverkehr-Server | Rechtsklick auf Server → ID kopieren (Entwicklermodus) | ✅ |
@@ -267,17 +268,17 @@ Rollen kommen aus Discord und werden serverseitig geprüft (Bot, Cache 5 Min., f
 ## Betrieb
 
 ### Live-Nachrichten
-Eigene Nachrichten erscheinen beim Senden sofort. Damit sie auch **beim Gegenüber sofort** auftauchen, schickt der Server nach jeder Änderung ein Signal über Pusher Channels (Vercel-Funktionen können keine dauerhaften Verbindungen halten). Die Signale enthalten **keine Inhalte** – nur „hier hat sich etwas geändert“; der Browser lädt die Daten danach selbst mit voller Rechteprüfung. Interne Notizen, Kommentare und Abstimmungen gehen nur auf Team-Kanäle.
+Eigene Nachrichten erscheinen beim Senden sofort. Damit sie auch **beim Gegenüber sofort** auftauchen, schickt der Server nach jeder Änderung ein Signal über Pusher Channels. Die Signale enthalten **keine Inhalte** – nur „hier hat sich etwas geändert“; der Browser lädt die Daten danach selbst mit voller Rechteprüfung. Interne Notizen, Kommentare und Abstimmungen gehen nur auf Team-Kanäle.
 
-Einrichten (5 Minuten): auf pusher.com einen Account anlegen → *Channels* → *Create app* (Cluster **eu**) → *App Keys* → die vier Werte in Vercel als Umgebungsvariablen eintragen → neu deployen (die `NEXT_PUBLIC_…`-Werte werden beim Build eingebaut). Der kostenlose Plan (200.000 Nachrichten/Tag, 100 gleichzeitige Verbindungen) reicht für ein RP-Projekt locker. Alternativ selbst gehostet mit [Soketi](https://soketi.app) (`PUSHER_HOST` usw., siehe `.env.example`).
+Einrichten (5 Minuten): auf pusher.com einen Account anlegen → *Channels* → *Create app* (Cluster **eu**) → *App Keys* → die vier Werte in der `.env` bzw. `build-public.env` (Admin-Panel) eintragen → neu bauen (die `NEXT_PUBLIC_…`-Werte werden beim Build eingebaut). Der kostenlose Plan (200.000 Nachrichten/Tag, 100 gleichzeitige Verbindungen) reicht für ein RP-Projekt locker. Alternativ selbst gehostet mit [Soketi](https://soketi.app) (`PUSHER_HOST` usw., siehe `.env.example`).
 
-Ohne Pusher fragt keine Seite von selbst nach – Neues von anderen siehst du beim nächsten Seitenaufruf. (Bewusst so: keine Pings, keine Hintergrund-Abfragen auf Vercel.)
+Ohne Pusher fragt keine Seite von selbst nach – Neues von anderen siehst du beim nächsten Seitenaufruf. (Bewusst so: keine Pings, keine Hintergrund-Abfragen.)
 
 ### Hintergrundarbeiten
-Es gibt **keine Hintergrund-Jobs** (keine Crons, keine Pings, keine Prüfungen bei normalen Seitenaufrufen). Die fälligen Aufgaben – Outbox-Wiederholungen, Erinnerungen, Auto-Close, Schließen gelöster Tickets, Archivieren entschiedener Anträge, einmal täglich die Löschfristen – laufen, wenn das Team die **Team-Übersicht** öffnet (höchstens alle 30 Min.) oder per Knopf unter *Einstellungen & Discord → Hintergrundarbeiten jetzt ausführen*. DMs gehen direkt beim Antworten raus; nur fehlgeschlagene werden später nachgeholt. Basisdaten (Kategorien, Artikel …) legt der **Build** an, nicht die laufende Seite.
+Es gibt **keine Hintergrund-Jobs** (keine Crons, keine Pings, keine Prüfungen bei normalen Seitenaufrufen). Die fälligen Aufgaben – Outbox-Wiederholungen, Erinnerungen, Auto-Close, Schließen gelöster Tickets, Archivieren entschiedener Anträge, einmal täglich die Löschfristen – laufen, wenn das Team die **Team-Übersicht** öffnet (höchstens alle 30 Min.) oder per Knopf unter *Einstellungen & Discord → Hintergrundarbeiten jetzt ausführen*. DMs gehen direkt beim Antworten raus; nur fehlgeschlagene werden später nachgeholt. Basisdaten (Kategorien, Artikel, Bausteine …) legt das **Setup** beim Deploy an, nicht die laufende Seite.
 
 ### Brauchen wir einen Worker?
-**Nein.** Das Support-Center läuft komplett auf Vercel. Der Worker des Bewerbungsportals (falls ihr ihn betreibt) kann weiterlaufen – er arbeitet nur mit der Datenbank des Portals und berührt das Support-Center nicht; den Bot-Status („online“) setzt weiterhin nur er. Ein gemeinsamer Worker für beide Projekte wäre möglich, koppelt aber Deployments und Fehler beider Apps – nicht empfohlen.
+**Nein.** Das Support-Center läuft komplett in einem Container (plus Postgres). Der Worker des Bewerbungsportals (falls ihr ihn betreibt) kann weiterlaufen – er arbeitet nur mit der Datenbank des Portals und berührt das Support-Center nicht; den Bot-Status („online“) setzt weiterhin nur er. Ein gemeinsamer Worker für beide Projekte wäre möglich, koppelt aber Deployments und Fehler beider Apps – nicht empfohlen.
 
 ### KI (optional)
 Nur über die Claude API von Anthropic, kostenpflichtig nach Verbrauch. API-Konto in der [Claude Console](https://platform.claude.com) mit Prepaid-Guthaben (5–10 $ reichen lange), Ausgabenlimit setzen, Key als `ANTHROPIC_API_KEY`. Im Portal unter *Einstellungen* einschalten; Monatsbudget (Standard 10 $), Anfragen pro Stunde und Tokens pro Tag begrenzen die Kosten. An Anthropic gehen keine Namen, Discord-IDs oder Bilder; Spielertexte stehen in Datenblöcken mit Zufallsnamen und werden auf Manipulationsversuche geprüft.

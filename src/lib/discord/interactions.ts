@@ -14,7 +14,7 @@
  *  nvs:t:ratem:<ticketId>:<1-5>   Modal mit Kommentar abgeschickt
  *
  * Tickets laufen nur im Portal – es gibt keine Discord-Threads und kein Antworten
- * über Discord (spart Rechenzeit auf Vercel). Discord: Panel, Formular, DMs.
+ * über Discord. Discord: Panel, Formular, DMs.
  */
 import { createPublicKey, verify } from "node:crypto";
 

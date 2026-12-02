@@ -101,7 +101,11 @@ export default async function TeamTicketPage({ params }: { params: Promise<{ id:
         {t.sensitivity === "TEAM_COMPLAINT" && (
           <Notice tone="warn" icon={ShieldWarning} title="Vertraulich" className="mt-4">
             Beschwerde über ein Teammitglied. Die beschuldigte Person sieht dieses Ticket nicht. Bitte nichts weitererzählen.
-            {t.accusedDiscordIds.length === 0 && " Noch niemand zugeordnet – deshalb sieht es aktuell nur die Leitung."}
+            {t.accusedDiscordIds.length === 0
+              ? " Noch niemand zugeordnet – deshalb sieht es aktuell nur die Leitung."
+              : t.complaintLevel === "LEITUNG"
+                ? " Sichtbar nur für die Leitung (betrifft Moderation/Leitung oder vom Spieler so gewünscht)."
+                : " Sichtbar für Moderation und Leitung."}
           </Notice>
         )}
 
