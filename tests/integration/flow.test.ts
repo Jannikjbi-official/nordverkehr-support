@@ -316,3 +316,48 @@ describe("Bug-Tracker, Rückerstattung, Bewertung (neue Funktionen)", () => {
     expect(t.ratingComment).toBe("Hat lange gedauert");
   });
 });
+
+describe("Team-Übersicht für jannikjbi.de", () => {
+  const playerOf = async (discordId: string, username: string) =>
+    m.db.user.upsert({ where: { discordId }, create: { discordId, username, discordCreatedAt: new Date("2020-01-01"), inGuild: true }, update: {} });
+  const call = async (auth?: string) => {
+    const { GET } = await import("@/app/api/team-uebersicht/route");
+    return GET(new Request("https://support.example/api/team-uebersicht", { headers: auth ? { authorization: auth } : {} }));
+  };
+
+  it("ohne Variable oder mit falschem Token: 404", async () => {
+    delete process.env.TEAM_UEBERSICHT_TOKEN;
+    expect((await call("Bearer irgendwas")).status).toBe(404);
+    process.env.TEAM_UEBERSICHT_TOKEN = "geheimes-test-token-123";
+    expect((await call()).status).toBe(404);
+    expect((await call("Bearer falsch")).status).toBe(404);
+    expect((await call("geheimes-test-token-123")).status).toBe(404);
+  });
+
+  it("mit Token: nur Zahlen, neue Tickets werden gezählt", async () => {
+    process.env.TEAM_UEBERSICHT_TOKEN = "geheimes-test-token-123";
+    const before = await call("Bearer geheimes-test-token-123");
+    expect(before.status).toBe(200);
+    expect(before.headers.get("cache-control")).toBe("no-store");
+    const a = (await before.json()) as { portal: string; url: string; stand: string; punkte: { label: string; anzahl: number; href: string; aeltestesSeit: string | null; dringend: boolean }[] };
+    expect(a.portal).toBe("NV-Support");
+    expect(a.url).toBe("https://support.example");
+    expect(a.punkte.map((p) => p.label)).toContain("Rückerstattungen zur Prüfung");
+    for (const p of a.punkte) {
+      expect(p.href.startsWith("https://support.example/team/")).toBe(true);
+      expect(Object.keys(p).sort()).toEqual(["aeltestesSeit", "anzahl", "dringend", "href", "label"]);
+      if (p.anzahl === 0) expect(p.aeltestesSeit).toBeNull();
+    }
+
+    const player = await playerOf("777777777777777777", "uebersicht");
+    await m.tickets.createTicket({ creator: player, category: "sonstiges", subject: "Geheimer Betreff XYZ", body: "Inhalt, der nie in der Übersicht stehen darf.", fields: {}, source: "WEB" });
+    const res = await call("Bearer geheimes-test-token-123");
+    const text = await res.text();
+    expect(text).not.toContain("Geheimer Betreff");
+    expect(text).not.toContain("uebersicht");
+    const b = JSON.parse(text) as typeof a;
+    const label = "Neue Tickets ohne Antwort";
+    expect(b.punkte.find((p) => p.label === label)!.anzahl).toBe(a.punkte.find((p) => p.label === label)!.anzahl + 1);
+    delete process.env.TEAM_UEBERSICHT_TOKEN;
+  });
+});

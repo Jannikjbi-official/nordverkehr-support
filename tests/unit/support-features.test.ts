@@ -6,6 +6,8 @@ import { canIssueSanction, visibleSanctionKinds, type Viewer } from "@/lib/perms
 import { ids, parseCustomId } from "@/lib/discord/interactions";
 import { ratingSummary } from "@/lib/team/ratings";
 import { isActiveSanction } from "@/lib/sanctions";
+import { oldestOf, overviewPoint } from "@/lib/team/overview-model";
+import { bearerMatches } from "@/lib/cron";
 
 const v = (teamLevel: Viewer["teamLevel"], discordId = "111"): Viewer => ({ userId: `u-${discordId}`, discordId, teamLevel });
 
@@ -159,5 +161,32 @@ describe("Discord-Formulare", () => {
       for (const f of c.discordFields.slice(0, 3)) expect(f.label.length, `${c.key}.${f.key}`).toBeLessThanOrEqual(45);
     }
     expect(getCategory("rueckerstattung")!.discordFields).toHaveLength(3);
+  });
+});
+
+describe("Team-Übersicht", () => {
+  const now = new Date("2026-12-02T12:00:00Z");
+  const req = (auth?: string) => new Request("https://x/api", { headers: auth ? { authorization: auth } : {} });
+
+  it("dringend erst ab mehr als 48 Stunden", () => {
+    expect(overviewPoint("A", 2, new Date("2026-11-30T11:59:00Z"), "h", now).dringend).toBe(true);
+    expect(overviewPoint("A", 2, new Date("2026-11-30T12:00:00Z"), "h", now).dringend).toBe(false);
+    expect(overviewPoint("A", 1, new Date("2026-12-02T10:00:00Z"), "h", now)).toEqual({ label: "A", anzahl: 1, href: "h", aeltestesSeit: "2026-12-02T10:00:00.000Z", dringend: false });
+  });
+
+  it("nichts offen: kein Datum, nicht dringend", () => {
+    expect(overviewPoint("A", 0, new Date("2020-01-01"), "h", now)).toMatchObject({ aeltestesSeit: null, dringend: false });
+    expect(overviewPoint("A", 3, null, "h", now)).toMatchObject({ aeltestesSeit: null, dringend: false });
+    expect(oldestOf([null, new Date("2026-12-01"), new Date("2026-11-01"), undefined])).toEqual(new Date("2026-11-01"));
+    expect(oldestOf([null])).toBeNull();
+  });
+
+  it("Token: nur exakt `Bearer <Token>`, ohne Variable nie", () => {
+    expect(bearerMatches(req("Bearer abc"), "abc")).toBe(true);
+    expect(bearerMatches(req("Bearer abcd"), "abc")).toBe(false);
+    expect(bearerMatches(req("abc"), "abc")).toBe(false);
+    expect(bearerMatches(req(), "abc")).toBe(false);
+    expect(bearerMatches(req("Bearer "), "")).toBe(false);
+    expect(bearerMatches(req("Bearer undefined"), undefined)).toBe(false);
   });
 });

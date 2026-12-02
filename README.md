@@ -227,6 +227,7 @@ git push -u origin main
 | `ROLE_CACHE_TTL_SECONDS` | Wie oft Rollen neu geprüft werden | Standard 60 | optional |
 | `BAN_CACHE_TTL_SECONDS` | Wie oft der Bann-Status neu geprüft wird | Standard 300 | optional |
 | `CRON_SECRET` | Schutz von `/api/cron/housekeeping` | zufällig, ≥ 16 Zeichen (`openssl rand -hex 24`) | ✅ |
+| `TEAM_UEBERSICHT_TOKEN` | Zugriff von jannikjbi.de auf `/api/team-uebersicht` (offene Arbeit als Zahlen) | zufällig, ≥ 32 Zeichen; leer = Schnittstelle aus (404) | – |
 | `TICKET_ID_PREFIX` / `REQUEST_ID_PREFIX` | ID-Präfixe | Standard `NVS` / `NVA` | optional |
 | `FIVEM_SERVER_URL` | Statusseite: Server direkt (`/dynamic.json`) | z. B. `http://<IP>:30120` | optional |
 | `FIVEM_CFX_CODE` | Statusseite: alternativ cfx.re-Join-Code | Server-Browser / `cfx.re/join/<code>` | optional |

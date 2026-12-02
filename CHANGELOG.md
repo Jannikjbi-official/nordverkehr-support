@@ -2,6 +2,11 @@
 
 Neueste Änderungen oben.
 
+## 02.12.2026 – Team-Übersicht für jannikjbi.de
+
+### Neu
+- **Schnittstelle `GET /api/team-uebersicht`** für die Team-Übersicht auf jannikjbi.de (Admin → Team): neue Tickets ohne Antwort, Tickets mit Spieler-Antwort, offene Anträge, Entscheidungen zur Zustimmung, Rückerstattungen zur Prüfung bzw. noch im Spiel offen, Bug-Meldungen ohne Eintrag – je mit Anzahl, ältestem offenen Fall und „dringend“ ab 48 Stunden. Nur Zahlen, keine Namen oder Inhalte, Testdaten zählen nicht mit. Zugriff nur mit `Authorization: Bearer <TEAM_UEBERSICHT_TOKEN>`; ohne Variable oder mit falschem Token antwortet die Adresse mit 404.
+
 ## 02.12.2026 – Bug-Tracker, Spieler-Akte, Rückerstattung, Bewertungen
 
 ### Neu
