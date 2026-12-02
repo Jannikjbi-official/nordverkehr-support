@@ -88,22 +88,24 @@ async function withLeitungFallback(level: TeamLevel, accusedDiscordIds: string[]
   return others > 0 ? "LEITUNG" : "MODERATION";
 }
 
-async function sendOwnerComplaintReply(ticket: { id: string; publicId: string }, creator: User, settings: Awaited<ReturnType<typeof getSettings>>): Promise<string[]> {
+/** Absendername der automatischen Antwort (erscheint wie eine normale Team-Nachricht) */
+export const AUTO_REPLY_AUTHOR = "NV Support (automatisch)";
+
+async function sendOwnerComplaintReply(ticket: { id: string; publicId: string; subject: string }, creator: User, settings: Awaited<ReturnType<typeof getSettings>>): Promise<string[]> {
   const body = fillComplaintReply(settings["complaints.ownerReply"], displayName(creator));
+  const wantsDm = settings["tickets.dmOnReply"] && !creator.dmOptOut && !isTestDiscordId(creator.discordId);
   const now = new Date();
-  await db.$transaction([
-    db.ticketMessage.create({ data: { ticketId: ticket.id, authorName: "System", kind: "SYSTEM", body } }),
+  const [msg] = await db.$transaction([
+    db.ticketMessage.create({ data: { ticketId: ticket.id, authorName: AUTO_REPLY_AUTHOR, kind: "TEAM", body, deliveryStatus: wantsDm ? "PENDING" : "NOT_SENT" } }),
     db.ticket.update({ where: { id: ticket.id }, data: { status: "WAITING_PLAYER", waitingSince: now, firstResponseAt: now, lastTeamAt: now } }),
     db.ticketEvent.create({ data: { ticketId: ticket.id, actorName: "System", type: "status", from: "OPEN", to: "WAITING_PLAYER" } }),
   ]);
   await audit("ticket.owner_complaint_reply", { targetType: "ticket", targetId: ticket.id });
-  if (!settings["tickets.dmOnReply"] || creator.dmOptOut || isTestDiscordId(creator.discordId)) return [];
-  const dm = await enqueue({
-    type: "DM",
-    discordUserId: creator.discordId,
-    purpose: "ticket_status",
-    message: buildTicketNoticeDm({ publicId: ticket.publicId, title: "Antwort zu deiner Beschwerde", body, url: ticketUrl(ticket.id) }),
-  });
+  if (!wantsDm) return [];
+  const dm = await enqueue(
+    { type: "DM", discordUserId: creator.discordId, purpose: "ticket_reply", message: buildTicketReplyDm({ publicId: ticket.publicId, subject: ticket.subject, authorName: AUTO_REPLY_AUTHOR, body, url: ticketUrl(ticket.id) }) },
+    { ticketMessageId: msg.id, ticketId: ticket.id },
+  );
   return [dm.id];
 }
 

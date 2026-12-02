@@ -447,18 +447,19 @@ describe("Beschwerde über den Inhaber und Bausteine", () => {
     await saveSettings({ "complaints.ownerDiscordIds": ole.discordId, "complaints.ownerReply": "Moin {name}, gegen den Inhaber kann niemand etwas machen." });
 
     const t = await complain("620000000000000001", ["ole.leitung"]);
-    const sys = await m.db.ticketMessage.findMany({ where: { ticketId: t.id, kind: "SYSTEM" } });
-    expect(sys).toHaveLength(1);
-    expect(sys[0].body).toBe("Moin inhaber-001, gegen den Inhaber kann niemand etwas machen.");
+    const auto = await m.db.ticketMessage.findMany({ where: { ticketId: t.id, kind: "TEAM" } });
+    expect(auto).toHaveLength(1);
+    expect(auto[0].authorName).toBe("NV Support (automatisch)");
+    expect(auto[0].body).toBe("Moin inhaber-001, gegen den Inhaber kann niemand etwas machen.");
     const after = await m.db.ticket.findUniqueOrThrow({ where: { id: t.id } });
     expect(after.status).toBe("WAITING_PLAYER");
     expect(after.firstResponseAt).not.toBeNull();
 
     const mixed = await complain("620000000000000002", ["ole.leitung", "jonas.support"]);
-    expect(await m.db.ticketMessage.count({ where: { ticketId: mixed.id, kind: "SYSTEM" } })).toBe(0);
+    expect(await m.db.ticketMessage.count({ where: { ticketId: mixed.id, kind: "TEAM" } })).toBe(0);
     await saveSettings({ "complaints.ownerDiscordIds": "" });
     const off = await complain("620000000000000003", ["ole.leitung"]);
-    expect(await m.db.ticketMessage.count({ where: { ticketId: off.id, kind: "SYSTEM" } })).toBe(0);
+    expect(await m.db.ticketMessage.count({ where: { ticketId: off.id, kind: "TEAM" } })).toBe(0);
   });
 
   it("neue Standard-Bausteine kommen einmal dazu, gelöschte nicht zurück", async () => {
