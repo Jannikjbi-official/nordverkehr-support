@@ -27,17 +27,30 @@ let m: Mods;
 // Gefälschte Discord-API: merkt sich alle Aufrufe
 const calls: string[] = [];
 let nextId = 5000;
+/** Diese Discord-IDs haben DMs zu (Discord antwortet mit 50278) */
+const closedDms = new Set<string>();
 const fakeApi: DiscordApi = {
   getMember: async () => null,
   getBan: async () => null,
   openDm: async (u) => (calls.push(`dm:${u}`), `dm-${u}`),
   postMessage: async (ch) => {
+    if (ch.startsWith("dm-") && closedDms.has(ch.slice(3))) {
+      const { DiscordRequestError } = await import("@/lib/discord/client");
+      throw new DiscordRequestError("Der Nutzer hat Direktnachrichten deaktiviert.", "dm_closed", 50278, 403);
+    }
     const id = String(nextId++);
     calls.push(`post:${ch}:${id}`);
     return id;
   },
   editMessage: async () => {},
   deleteMessage: async () => {},
+  createPrivateThread: async (channelId) => {
+    const id = String(nextId++);
+    calls.push(`thread:${channelId}:${id}`);
+    return id;
+  },
+  addThreadMember: async (threadId, userId) => void calls.push(`member:${threadId}:${userId}`),
+  closeThread: async (threadId) => void calls.push(`close:${threadId}`),
 };
 
 beforeAll(async () => {
@@ -482,5 +495,126 @@ describe("Beschwerde über den Inhaber und Bausteine", () => {
     await ensureBaseData(m.db);
     expect(await m.db.messageTemplate.count({ where: { title: "Teambeschwerde: berechtigt" } })).toBe(0);
     expect(await m.db.messageTemplate.count({ where: { title: "Beschwerde: angekommen" } })).toBe(1);
+  });
+});
+
+describe("DMs geschlossen: Hinweis, Frist, automatische Absage", () => {
+  const real = (discordId: string, username: string, extra: { guildBanned?: boolean } = {}) =>
+    m.db.user.upsert({ where: { discordId }, create: { discordId, username, discordCreatedAt: new Date("2020-01-01"), inGuild: true, ...extra }, update: {} });
+  const dl = () => import("@/lib/requests/dm-deadline");
+  const nameChange = (n: number) => ({ current_name: `Ali Zu ${n}`, new_name: `Ali Auf ${n}`, reason: `Neuer Name im RP, Fall ${n}.` });
+
+  beforeAll(async () => {
+    const { resetUserInstallCacheForTests } = await import("@/lib/discord/app-install");
+    resetUserInstallCacheForTests(false); // kein echter Discord-Aufruf im Test
+  });
+
+  it("Eingangsbestätigung scheitert (50278) → privater Thread + Frist; danach Absage ohne Sperrfrist", async () => {
+    const p = await real("630000000000000001", "dmzu-eins");
+    closedDms.add(p.discordId);
+    const { request, jobIds } = await m.requests.submitRequest({ user: p, banned: false, typeSlug: "namensaenderung", answers: nameChange(1), honesty: false });
+    calls.length = 0;
+    await m.outbox.runOutbox({ ids: jobIds });
+
+    const r = await m.db.request.findUniqueOrThrow({ where: { id: request.id } });
+    expect(r.dmDeadlineAt).not.toBeNull();
+    expect(r.dmNoticeThreadId).toBeTruthy();
+    expect(r.dmDeadlineAt!.getTime() - r.dmNoticeAt!.getTime()).toBe(2 * 3_600_000); // Standard: 2 Stunden
+    expect(calls.some((c) => c.startsWith("thread:200000000000000000:"))).toBe(true); // im Support-Kanal
+    expect(calls).toContain(`member:${r.dmNoticeThreadId}:${p.discordId}`);
+    expect((await m.db.user.findUniqueOrThrow({ where: { id: p.id } })).dmClosedAt).not.toBeNull();
+    expect((await m.db.requestMessage.findFirstOrThrow({ where: { requestId: r.id, kind: "SYSTEM" } })).deliveryStatus).toBe("DM_CLOSED");
+    const { dmNoticeState, runDmDeadlines } = await dl();
+    expect((await dmNoticeState(await m.db.user.findUniqueOrThrow({ where: { id: p.id } })))?.deadlines.map((d) => d.id)).toEqual([r.id]);
+
+    // Kurz danach: keine neue Test-DM (nur alle paar Minuten)
+    calls.length = 0;
+    await runDmDeadlines(fakeApi, new Date(r.dmNoticeAt!.getTime() + 60_000));
+    expect(calls.filter((c) => c.startsWith("dm:"))).toEqual([]);
+
+    // Frist abgelaufen, DMs noch zu → automatisch abgelehnt, eigener Grund, keine Sperrfrist
+    await runDmDeadlines(fakeApi, new Date(r.dmDeadlineAt!.getTime() + 1000));
+    const done = await m.db.request.findUniqueOrThrow({ where: { id: r.id } });
+    expect(done.status).toBe("DECIDED");
+    expect(done.outcomeKey).toBe("dms_geschlossen");
+    expect(done.outcomeCategory).toBe("REJECTED");
+    expect(done.dmDeadlineAt).toBeNull();
+    expect(await m.db.cooldown.count({ where: { requestId: r.id } })).toBe(0);
+    const type = await m.db.requestType.findUniqueOrThrow({ where: { slug: "namensaenderung" } });
+    expect((await m.requests.eligibilityFor(p, type, false)).ok).toBe(true); // sofort neu stellen
+    expect(calls).toContain(`close:${r.dmNoticeThreadId}`);
+    expect(await m.db.auditLog.count({ where: { action: "request.dm_auto_reject", targetId: r.id } })).toBe(1);
+  });
+
+  it("DMs wieder offen („jetzt prüfen“) → Frist endet, liegengebliebene DM wird zugestellt", async () => {
+    const p = await real("630000000000000002", "dmzu-zwei");
+    closedDms.add(p.discordId);
+    const { request, jobIds } = await m.requests.submitRequest({ user: p, banned: false, typeSlug: "namensaenderung", answers: nameChange(2), honesty: false });
+    await m.outbox.runOutbox({ ids: jobIds });
+    const r = await m.db.request.findUniqueOrThrow({ where: { id: request.id } });
+    expect(r.dmDeadlineAt).not.toBeNull();
+    const { checkDmNow } = await dl();
+
+    // Noch zu → bleibt, Frist läuft weiter; direkt nochmal drücken wird gebremst
+    const t1 = new Date(r.dmNoticeAt!.getTime() + 30_000);
+    expect((await checkDmNow(p.id, { api: fakeApi, now: t1 })).ok).toBe(false);
+    expect((await checkDmNow(p.id, { api: fakeApi, now: new Date(t1.getTime() + 5000) })).message).toContain("Gerade eben");
+
+    closedDms.delete(p.discordId);
+    calls.length = 0;
+    const res = await checkDmNow(p.id, { requestId: r.id, api: fakeApi, now: new Date(t1.getTime() + 60_000) });
+    expect(res.ok).toBe(true);
+    expect(res.message).toContain("1 liegengebliebene Nachricht kommt");
+    const after = await m.db.request.findUniqueOrThrow({ where: { id: r.id } });
+    expect(after.dmDeadlineAt).toBeNull();
+    expect(after.status).toBe("SUBMITTED");
+    expect((await m.db.user.findUniqueOrThrow({ where: { id: p.id } })).dmClosedAt).toBeNull();
+    expect((await m.db.requestMessage.findFirstOrThrow({ where: { requestId: r.id, kind: "SYSTEM" } })).deliveryStatus).toBe("SENT");
+    expect(calls).toContain(`close:${r.dmNoticeThreadId}`);
+    // Fremder Antrag: kein Prüfen
+    const other = await real("630000000000000009", "dmzu-fremd");
+    expect((await checkDmNow(other.id, { requestId: r.id, api: fakeApi })).message).toContain("nicht dein Antrag");
+  });
+
+  it("Team löst den Hinweis einmal von Hand aus", async () => {
+    const p = await real("630000000000000003", "dmzu-drei");
+    const { request, jobIds } = await m.requests.submitRequest({ user: p, banned: false, typeSlug: "namensaenderung", answers: nameChange(3), honesty: false });
+    await m.outbox.runOutbox({ ids: jobIds }); // DMs offen: Bestätigung kommt an, kein Hinweis
+    expect((await m.db.request.findUniqueOrThrow({ where: { id: request.id } })).dmDeadlineAt).toBeNull();
+    const { startDmNotice, checkDmNow } = await dl();
+    const ole = await user("ole.leitung");
+    const first = await startDmNotice(request.id, { mode: "manual", actorId: ole.id, actorName: "Ole" }, fakeApi);
+    expect(first.ok).toBe(true);
+    expect(await startDmNotice(request.id, { mode: "manual", actorId: ole.id, actorName: "Ole" }, fakeApi)).toEqual({ ok: false, error: "Die Frist läuft schon." });
+    // DMs sind offen → Frist endet bei der ersten Prüfung
+    await checkDmNow(p.id, { api: fakeApi });
+    expect((await m.db.request.findUniqueOrThrow({ where: { id: request.id } })).dmDeadlineAt).toBeNull();
+    const again = await startDmNotice(request.id, { mode: "manual", actorId: ole.id, actorName: "Ole" }, fakeApi);
+    expect(again.ok === false && again.error).toContain("schon einmal");
+  });
+
+  it("gebannt: kein Thread, keine Frist – nur der Hinweis im Portal", async () => {
+    const p = await real("630000000000000004", "dmzu-gebannt", { guildBanned: true });
+    closedDms.add(p.discordId);
+    const { request, jobIds } = await m.requests.submitRequest({ user: p, banned: false, typeSlug: "namensaenderung", answers: nameChange(4), honesty: false });
+    calls.length = 0;
+    await m.outbox.runOutbox({ ids: jobIds });
+    expect((await m.db.request.findUniqueOrThrow({ where: { id: request.id } })).dmDeadlineAt).toBeNull();
+    expect(calls.some((c) => c.startsWith("thread:"))).toBe(false);
+    const { dmNoticeState } = await dl();
+    const state = await dmNoticeState(await m.db.user.findUniqueOrThrow({ where: { id: p.id } }));
+    expect(state?.closedAt).not.toBeNull();
+    expect(state?.deadlines).toEqual([]);
+  });
+
+  it("Tickets: DMs zu → nur Hinweis im Portal, nie Frist oder Absage", async () => {
+    const p = await real("630000000000000005", "dmzu-ticket");
+    closedDms.add(p.discordId);
+    const job = await m.outbox.enqueue({ type: "DM", discordUserId: p.discordId, purpose: "ticket_reply", message: { content: "Antwort vom Team" } });
+    calls.length = 0;
+    await m.outbox.runOutbox({ ids: [job.id] });
+    expect((await m.db.user.findUniqueOrThrow({ where: { id: p.id } })).dmClosedAt).not.toBeNull();
+    expect(calls.some((c) => c.startsWith("thread:"))).toBe(false);
+    expect(await m.db.request.count({ where: { applicantId: p.id } })).toBe(0);
   });
 });

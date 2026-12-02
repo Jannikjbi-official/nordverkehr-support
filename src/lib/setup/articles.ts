@@ -13,7 +13,7 @@ export interface SeedArticle {
  * die das Team nicht bearbeitet hat, bekommen dann beim nächsten Start den
  * neuen Text (bearbeitete bleiben unangetastet).
  */
-export const SEED_CONTENT_VERSION = 4;
+export const SEED_CONTENT_VERSION = 5;
 
 export const SEED_ARTICLES: SeedArticle[] = [
   {
@@ -665,9 +665,42 @@ Damit bekommst du eine Kopie der Daten, die das Support-Center zu deinem Konto g
 
 NV Lotse ist unser Bot. Er schickt dir zum Beispiel Bescheid, wenn sich bei deinem Ticket oder Antrag etwas tut. Wenn du das nicht willst, kannst du die DMs unter [/konto](/konto) abschalten. Die Infos siehst du dann weiterhin hier im Portal – du musst nur selbst nachschauen.
 
+Kommen unsere DMs nicht bei dir an, obwohl du sie willst? Dann lies [Keine DMs vom Bot? So machst du sie auf](/hilfe/account-daten/keine-dms-vom-bot).
+
 ## Hilft alles nichts?
 
 Fragen zu deinen Daten, die hier nicht beantwortet sind? Mach ein [Ticket unter Sonstiges](/tickets/neu) auf.`,
+  },
+  {
+    slug: "keine-dms-vom-bot",
+    title: "Keine DMs vom Bot? So machst du sie auf",
+    summary:
+      "Wenn unsere DMs nicht bei dir ankommen: Direktnachrichten für den Server einschalten oder unsere App zu deinen Apps hinzufügen.",
+    category: "account-daten",
+    tags: ["dm", "dms", "direktnachricht", "nachrichten", "bot", "app hinzufuegen", "privatsphaere"],
+    related: ["meine-daten-export-und-loeschung", "ticket-oder-antrag"],
+    body: `Per DM sagt dir unser Bot Bescheid, wenn sich bei deinem Ticket oder Antrag etwas tut. Hast du Direktnachrichten für den Nordverkehr-Server ausgeschaltet, kommen diese DMs nicht an – auch wenn du auf dem Server bist. Im Portal siehst du dann oben einen Hinweis.
+
+## Möglichkeit 1: DMs für den Server einschalten
+
+- **PC:** Rechtsklick auf den Nordverkehr-Server → **Privatsphäre-Einstellungen** → **Direktnachrichten** einschalten.
+- **Handy:** Servername antippen → **Mehr** (⋯) → **Privatsphäre-Einstellungen** → **Direktnachrichten** einschalten.
+
+## Möglichkeit 2: unsere App hinzufügen
+
+Mit dem Knopf **„App hinzufügen“** im Hinweis fügst du unsere App zu deinen Apps hinzu. Discord fragt dabei, ob die App dir Direktnachrichten senden darf. Danach kommen unsere DMs immer an – egal, wie deine Server-Einstellungen sind. Wenn du dich neu anmeldest, bietet Discord das auch direkt beim Login an.
+
+## Danach: kurz prüfen
+
+Drück im Hinweis auf **„DMs sind offen – jetzt prüfen“**. Wir schicken dir eine kurze Test-DM. Kommt sie an, verschwindet der Hinweis, und Nachrichten, die vorher nicht ankamen, schicken wir dir noch einmal.
+
+## Wichtig bei Anträgen
+
+Kommt bei einem offenen Antrag unsere DM nicht an, erwähnt dich der Bot zusätzlich in einem privaten Thread im Support-Kanal (den sieht nur du und das Team). Du hast dann ein paar Stunden Zeit, deine DMs zu öffnen. Sind sie danach noch zu, wird der Antrag automatisch abgelehnt – mit dem Grund „DMs geschlossen“ und **ohne Sperrfrist**: Du kannst ihn sofort neu stellen. Bei Tickets passiert so etwas nie.
+
+## Lieber gar keine DMs?
+
+Das geht auch: Unter [/konto](/konto) schaltest du DMs vom Bot ab. Dann bekommst du keinen Hinweis und keine Frist – du musst nur selbst im Portal nachschauen.`,
   },
   // ─── Ergänzt (Anleitungen aus dem Discord, für Nordverkehr angepasst) ───
   {

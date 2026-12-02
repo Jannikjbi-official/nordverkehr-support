@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ChatCircleDots, ClockCountdown, Eyes, Lock, Prohibit, ShieldCheck } from "@phosphor-icons/react/ssr";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
+import { DmClosedNotice } from "@/components/DmClosedNotice";
 import { eligibilityFor } from "@/lib/requests/service";
 import { LEVEL_LABEL } from "@/lib/auth/access";
 import { Container, Notice, PageHero, RequestStatusBadge, cn, formatRelative } from "@/components/ui";
@@ -56,6 +57,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       </PageHero>
 
       <Container className="pb-16 space-y-12">
+        <DmClosedNotice user={user} />
         {banned && (
           <Notice tone="danger" icon={Prohibit} title="Du bist vom Nordverkehr-Discord gebannt">
             Deshalb siehst du hier nur den Entbannungsantrag und den Stand deiner Anträge. DMs vom Bot erreichen dich gerade vermutlich nicht – schau einfach hier vorbei.

@@ -15,6 +15,8 @@ export const prismaOutboxStore: OutboxStore = {
       const data = skipped ? { deliveryStatus: "NOT_SENT" as const, deliveryError: null } : { deliveryStatus: "SENT" as const, deliveryError: null };
       if (job.ticketMessageId) await db.ticketMessage.updateMany({ where: { id: job.ticketMessageId }, data });
       if (job.requestMessageId) await db.requestMessage.updateMany({ where: { id: job.requestMessageId }, data });
+      // DM kam an: waren die DMs vorher zu, ist das jetzt erledigt (Frist beenden, Liegengebliebenes nachschicken)
+      if (!skipped) await dmsOpenAgain(p.discordUserId);
     }
   },
   async reschedule(job, error, runAt) {
@@ -30,8 +32,38 @@ export const prismaOutboxStore: OutboxStore = {
     });
     if (job.ticketMessageId) await db.ticketMessage.updateMany({ where: { id: job.ticketMessageId }, data: { deliveryStatus: status, deliveryError: error } });
     if (job.requestMessageId) await db.requestMessage.updateMany({ where: { id: job.requestMessageId }, data: { deliveryStatus: status, deliveryError: error } });
+    const p = job.payload as OutboxPayload;
+    if (dmClosed && p.type === "DM") await dmsClosed(p.discordUserId, job.requestMessageId);
   },
 };
+
+/** DMs zu (50007/50278): merken (Hinweis im Portal) und bei Anträgen Hinweis + Frist starten (lib/requests/dm-deadline.ts). */
+async function dmsClosed(discordUserId: string, requestMessageId: string | null) {
+  try {
+    await db.user.updateMany({ where: { discordId: discordUserId }, data: { dmClosedAt: new Date() } });
+    if (!requestMessageId) return; // Tickets: nur der Hinweis im Portal, keine Frist
+    const msg = await db.requestMessage.findUnique({ where: { id: requestMessageId }, select: { requestId: true } });
+    if (!msg) return;
+    const { startDmNotice } = await import("@/lib/requests/dm-deadline");
+    const r = await startDmNotice(msg.requestId, { mode: "auto" });
+    if (!r.ok) console.info("[dm-deadline] kein Hinweis:", r.error);
+  } catch (e) {
+    console.error("[dm-deadline]", e);
+  }
+}
+
+async function dmsOpenAgain(discordUserId: string) {
+  try {
+    const user = await db.user.findUnique({ where: { discordId: discordUserId }, select: { id: true, dmClosedAt: true } });
+    if (!user) return;
+    const running = await db.request.count({ where: { applicantId: user.id, dmDeadlineAt: { not: null } } });
+    if (!user.dmClosedAt && !running) return;
+    const { resolveDmsOpen } = await import("@/lib/requests/dm-deadline");
+    await resolveDmsOpen(user.id, getDiscordApi());
+  } catch (e) {
+    console.error("[dm-deadline]", e);
+  }
+}
 
 export async function enqueue(
   payload: OutboxPayload,

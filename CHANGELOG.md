@@ -2,6 +2,30 @@
 
 Neueste Änderungen oben.
 
+## 03.12.2026 – DMs kommen auch bei geschlossenen Server-DMs an
+
+### Neu
+- **Login fügt unsere App gleich hinzu:** Ist im Discord Developer Portal „User Install“ erlaubt, fragt der Discord-Login zusätzlich `applications.commands` mit `integration_type=1` an. Discord zeigt dann „Dir Direktnachrichten senden“, und Bot-DMs kommen auch an, wenn jemand DMs für den Server ausgeschaltet hat. Solange User-Install aus ist, bleibt der Login wie bisher bei `identify` (sonst würde Discord den Login ablehnen). Wirkt erst nach einem frischen Login.
+- **Eingangsbestätigung per DM** beim Einreichen eines Antrags – damit merken wir geschlossene DMs gleich am Anfang.
+- **Hinweis bei geschlossenen DMs:** Kommt eine DM nicht an, sieht die Person im Portal (Dashboard, Tickets, Anträge) einen Hinweis mit Anleitung, Knopf „App hinzufügen“ und Knopf „DMs sind offen – jetzt prüfen“ (Test-DM; klappt sie, gehen liegengebliebene DMs der letzten 14 Tage noch einmal raus).
+- **Frist bei Anträgen:** Zusätzlich erwähnt der Bot die Person in einem privaten Thread im Support-Kanal (mit denselben Knöpfen). Während der Frist (Einstellung „Frist bei geschlossenen DMs“, Standard 2 Stunden, 0 = aus) schickt der Server alle 5 Minuten eine kurze Test-DM. Klappt sie, endet die Frist. Sind die DMs nach Ablauf noch zu, wird ein offener Antrag automatisch abgelehnt – eigenes Ergebnis „Abgelehnt – DMs geschlossen“, **ohne Sperrfrist**.
+- **Team:** Auf der Antragsseite steht, ob DMs ankommen; der Hinweis „DMs öffnen“ lässt sich pro Antrag einmal von Hand auslösen.
+- Hilfe-Artikel „Keine DMs vom Bot? So machst du sie auf“.
+
+### Angepasst an das Support-Center (bewusst anders als im Treffpunkt)
+- **Tickets:** nur der Hinweis im Portal, nie Frist oder automatisches Schließen.
+- **Kein Gespräch-Status:** abgelehnt werden kann jeder offene Antrag (eingereicht, in Prüfung, Rückfrage), entschiedene nie.
+- **Vom Discord gebannte Personen:** kein Thread (sie sehen den Server nicht) und keine Frist – ein Entbannungsantrag wird nie wegen DMs abgelehnt. Im Portal sehen sie den Hinweis mit „App hinzufügen“.
+- Wer DMs unter „Konto“ selbst abgeschaltet hat, bekommt weder Hinweis noch Frist.
+- Thread im Support-Kanal statt eines eigenen Bewerbungs-Kanals; Zeitgeber im Server-Prozess (`instrumentation.ts`, jede Minute) statt eines eigenen Workers.
+
+### Geändert
+- Discord-Fehler **50278** („no mutual guilds“ – kommt bei ausgeschalteten Server-DMs, obwohl die Person auf dem Server ist) zählt wie 50007 als „DMs geschlossen“ und wird nicht mehr wiederholt.
+
+### Technik
+- Neue Spalten (additiv): `sup_users.dmClosedAt`, `sup_users.dmProbeAt`, `sup_requests.dmNoticeAt`, `dmDeadlineAt` (mit Index), `dmNoticeThreadId`, `dmNoticeManualAt`.
+- Der Bot braucht im Support-Kanal „Private Threads erstellen“ und „Nachrichten in Threads senden“.
+
 ## 02.12.2026 – Beschwerde über Teammitglied, Bausteine, schlankes Deployment
 
 ### Neu

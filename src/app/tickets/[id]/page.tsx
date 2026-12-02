@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, FileText } from "@phosphor-icons/react/ssr";
 import { db } from "@/lib/db";
 import { requirePlayer } from "@/lib/auth/session";
+import { DmClosedNotice } from "@/components/DmClosedNotice";
 import { TEAM_COMPLAINT_CATEGORY, categoryLabel, displayFields } from "@/lib/tickets/categories";
 import { Container, Notice, TicketStatusBadge, formatDayTime } from "@/components/ui";
 import { LiveMessages, LiveThreadProvider } from "@/components/live/Live";
@@ -44,6 +45,7 @@ export default async function PlayerTicketPage({ params, searchParams }: { param
             Wir melden uns hier. Bei jeder Antwort bekommst du eine DM vom NV Lotse (abschaltbar unter Konto).
           </Notice>
         )}
+        <DmClosedNotice user={user} className="mt-4" />
         {t.category === TEAM_COMPLAINT_CATEGORY && (
           <Notice tone="info" title="Vertraulich" className="mt-4">
             Deine Beschwerde sehen nur die Personen, die sie bearbeiten dürfen – das betroffene Teammitglied sieht sie nie.

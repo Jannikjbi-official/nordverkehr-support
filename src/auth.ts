@@ -28,8 +28,11 @@ interface DiscordProfile {
 
 /**
  * Auth.js (v5) – Login ausschließlich über Discord.
- * Scope nur `identify`: Rollen und Bann prüft der Bot serverseitig, wir brauchen
- * keine weiteren Rechte vom Nutzer. Der Login klappt bewusst auch für Personen,
+ * Grund-Scope `identify`: Rollen und Bann prüft der Bot serverseitig. Ist im Developer
+ * Portal „User Install“ erlaubt, kommen beim Login `applications.commands` +
+ * `integration_type=1` dazu (signInAction, lib/discord/app-install.ts): Die App wird
+ * dann gleich „zu meinen Apps“ hinzugefügt, und Bot-DMs kommen auch bei
+ * ausgeschalteten Server-DMs an. Der Login klappt bewusst auch für Personen,
  * die vom Discord-Server gebannt sind – sie sehen danach nur den Entbannungsantrag.
  *
  * Sitzungen sind JWTs mit Nutzer-ID + sessionVersion. Die Version wird bei

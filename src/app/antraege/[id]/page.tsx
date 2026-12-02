@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { displayAnswers, isOpen, parseFields } from "@/lib/requests/view";
 import { Container, Notice, RequestStatusBadge, cn, formatDay, formatDayTime } from "@/components/ui";
 import { IconTile } from "@/components/icons";
+import { DmClosedNotice } from "@/components/DmClosedNotice";
 import { RequestAnswerForm } from "@/components/requests/RequestAnswerForm";
 import { RequestProgress } from "@/components/requests/RequestProgress";
 import { LiveMessages, LiveThreadProvider } from "@/components/live/Live";
@@ -51,6 +52,7 @@ export default async function PlayerRequestPage({ params, searchParams }: { para
             Bitte nicht doppelt einreichen. Rückfragen und die Entscheidung siehst du hier – und per DM, falls möglich.
           </Notice>
         )}
+        <DmClosedNotice user={user} className="mt-4" />
 
         <header className="mt-6 flex flex-wrap items-start gap-4">
           <IconTile name={r.type.icon} />

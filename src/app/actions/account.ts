@@ -56,3 +56,17 @@ export async function deleteAccountAction(confirmText: string): Promise<ActionRe
     return toActionError(e);
   }
 }
+
+/** „DMs sind offen – jetzt prüfen“ im Portal: Test-DM, bei Erfolg Liegengebliebenes nachschicken. */
+export async function checkMyDmsAction(): Promise<ActionResult<{ open: boolean }>> {
+  try {
+    const { user } = await requireUser("/dashboard");
+    const { after } = await import("next/server");
+    const { checkDmNow } = await import("@/lib/requests/dm-deadline");
+    const r = await checkDmNow(user.id, { later: (fn) => after(() => fn().catch((e) => console.error("[dm-deadline]", e))) });
+    revalidatePath("/dashboard");
+    return { ok: true, data: { open: r.ok }, message: r.message };
+  } catch (e) {
+    return toActionError(e);
+  }
+}

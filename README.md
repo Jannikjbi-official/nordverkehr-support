@@ -70,7 +70,7 @@ Das Support-Center läuft als **ein Docker-Container** auf einem eigenen Server 
                                                        │  Seiten, Server Actions, API
  Discord (HTTP-Interaktionen) ─────────────────────────┤  /api/discord/interactions  ── Weiterleitung ──► bewerbung.nordverkehr.xyz
                                                        │  Outbox → Discord REST (DMs, Log)
-                                                       └─ keine Hintergrund-Jobs: alles läuft nur auf Abruf
+                                                       └─ einziger Zeitgeber: DM-Fristen (instrumentation.ts), sonst alles auf Abruf
 ```
 
 | Richtung | Wie |
@@ -176,7 +176,7 @@ Würde eine Schema-Änderung Daten löschen, bricht `db push` ab – dann bewuss
 
 `projekt-deploy@nv-support.timer` prüft regelmäßig den Branch aus `/etc/projekt-deploy/nv-support.conf`. Bei neuen Commits: App-Image bauen → `MIGRATE` (Setup: Schema + Basisdaten) → `docker compose up -d`. Schlägt Build oder Setup fehl, läuft die alte Version weiter. Log: `/var/log/projekt-deploy-nv-support.log` („OK: <commit> ist live“).
 
-**Keine Cron-Jobs:** Das Portal arbeitet nur auf Abruf (siehe [Hintergrundarbeiten](#hintergrundarbeiten)). `/api/cron/housekeeping` gibt es weiterhin – mit `Authorization: Bearer <CRON_SECRET>` kann man es bei Bedarf manuell oder über einen externen Scheduler aufrufen.
+**Keine Cron-Jobs:** Bis auf die DM-Fristen (siehe unten) arbeitet das Portal nur auf Abruf (siehe [Hintergrundarbeiten](#hintergrundarbeiten)). `/api/cron/housekeeping` gibt es weiterhin – mit `Authorization: Bearer <CRON_SECRET>` kann man es bei Bedarf manuell oder über einen externen Scheduler aufrufen.
 
 ### 4. Domain `support.nordverkehr.xyz`
 
@@ -275,7 +275,15 @@ Einrichten (5 Minuten): auf pusher.com einen Account anlegen → *Channels* → 
 Ohne Pusher fragt keine Seite von selbst nach – Neues von anderen siehst du beim nächsten Seitenaufruf. (Bewusst so: keine Pings, keine Hintergrund-Abfragen.)
 
 ### Hintergrundarbeiten
-Es gibt **keine Hintergrund-Jobs** (keine Crons, keine Pings, keine Prüfungen bei normalen Seitenaufrufen). Die fälligen Aufgaben – Outbox-Wiederholungen, Erinnerungen, Auto-Close, Schließen gelöster Tickets, Archivieren entschiedener Anträge, einmal täglich die Löschfristen – laufen, wenn das Team die **Team-Übersicht** öffnet (höchstens alle 30 Min.) oder per Knopf unter *Einstellungen & Discord → Hintergrundarbeiten jetzt ausführen*. DMs gehen direkt beim Antworten raus; nur fehlgeschlagene werden später nachgeholt. Basisdaten (Kategorien, Artikel, Bausteine …) legt das **Setup** beim Deploy an, nicht die laufende Seite.
+Es gibt **keine Hintergrund-Jobs** (keine Crons, keine Pings, keine Prüfungen bei normalen Seitenaufrufen) – mit einer Ausnahme: Der Server-Prozess schaut jede Minute nach laufenden **DM-Fristen** (`src/instrumentation.ts`, `src/lib/requests/dm-deadline.ts`). Läuft keine, ist das eine einzige kleine Datenbankabfrage; läuft eine, gibt es alle 5 Minuten eine Test-DM an die betroffene Person. Abschalten: `DM_DEADLINE_TIMER=0`. Die fälligen Aufgaben – Outbox-Wiederholungen, Erinnerungen, Auto-Close, Schließen gelöster Tickets, Archivieren entschiedener Anträge, einmal täglich die Löschfristen – laufen, wenn das Team die **Team-Übersicht** öffnet (höchstens alle 30 Min.) oder per Knopf unter *Einstellungen & Discord → Hintergrundarbeiten jetzt ausführen*. DMs gehen direkt beim Antworten raus; nur fehlgeschlagene werden später nachgeholt. Basisdaten (Kategorien, Artikel, Bausteine …) legt das **Setup** beim Deploy an, nicht die laufende Seite.
+
+### Geschlossene DMs
+
+Discord lehnt Bot-DMs mit **50007** oder **50278** („no mutual guilds“) ab, wenn jemand DMs für den Server ausgeschaltet hat – beides gilt als „DMs geschlossen“.
+
+- **Login:** Ist im Developer Portal unter *Installation* „User Install“ erlaubt (`GET /applications/@me` → `integration_types_config` enthält `"1"`), fragt der Login zusätzlich `applications.commands` + `integration_type=1` an. Discord zeigt dann „Dir Direktnachrichten senden“; danach kommen Bot-DMs immer an. Ohne User-Install bleibt der Login bei `identify`. Die Login-App (`AUTH_DISCORD_ID`) muss dieselbe Application wie der Bot sein.
+- **Portal:** Hinweis mit Anleitung, „App hinzufügen“ (reiner Install-Link) und „DMs sind offen – jetzt prüfen“ (Test-DM, danach werden liegengebliebene DMs neu zugestellt).
+- **Anträge:** zusätzlich privater Thread im Support-Kanal (`DISCORD_TICKET_CHANNEL_ID`; der Bot braucht dort „Private Threads erstellen“ und „Nachrichten in Threads senden“) und eine Frist (Einstellung „Frist bei geschlossenen DMs“, Standard 2 h, 0 = aus). Danach wird ein offener Antrag automatisch abgelehnt („Abgelehnt – DMs geschlossen“, ohne Sperrfrist). Nie bei Tickets, nie bei vom Discord gebannten Personen, nie bei selbst abgeschalteten DMs. Das Team kann den Hinweis pro Antrag einmal von Hand auslösen.
 
 ### Brauchen wir einen Worker?
 **Nein.** Das Support-Center läuft komplett in einem Container (plus Postgres). Der Worker des Bewerbungsportals (falls ihr ihn betreibt) kann weiterlaufen – er arbeitet nur mit der Datenbank des Portals und berührt das Support-Center nicht; den Bot-Status („online“) setzt weiterhin nur er. Ein gemeinsamer Worker für beide Projekte wäre möglich, koppelt aber Deployments und Fehler beider Apps – nicht empfohlen.

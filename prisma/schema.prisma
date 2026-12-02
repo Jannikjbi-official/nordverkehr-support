@@ -198,6 +198,10 @@ model User {
 
   /// Keine DMs vom NV Lotse (Antworten stehen trotzdem im Portal)
   dmOptOut         Boolean   @default(false)
+  /// Zuletzt erkannt: DMs geschlossen (Discord 50007/50278). null = zuletzt kam eine DM an
+  dmClosedAt       DateTime?
+  /// Letzte Test-DM („DMs sind offen – prüfen“, Frist)
+  dmProbeAt        DateTime?
   /// Datenschutz-Hinweis bestätigt (Version + Zeitpunkt)
   consentVersion   Int?
   consentAt        DateTime?
@@ -659,6 +663,14 @@ model Request {
   archivedAt      DateTime?
 
   lastPlayerAt DateTime?
+
+  // DMs geschlossen → Hinweis (privater Thread + Portal) mit Frist, danach automatische Absage
+  dmNoticeAt       DateTime?
+  dmDeadlineAt     DateTime?
+  dmNoticeThreadId String?
+  /// Team hat den Hinweis von Hand ausgelöst (nur einmal pro Antrag)
+  dmNoticeManualAt DateTime?
+
   isTest       Boolean   @default(false)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
@@ -671,6 +683,7 @@ model Request {
 
   @@index([applicantId])
   @@index([typeId, status])
+  @@index([dmDeadlineAt])
   @@map("sup_requests")
 }
 

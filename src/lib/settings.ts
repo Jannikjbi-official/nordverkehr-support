@@ -16,6 +16,7 @@ export const SETTINGS_SCHEMA = z.object({
   // Anträge
   "requests.archiveDays": z.number().int().min(1).max(365),
   "requests.logDecisions": z.boolean(),
+  "requests.dmDeadlineHours": z.number().int().min(0).max(72),
   // Löschfristen
   "retention.ticketMonths": z.number().int().min(1).max(60),
   "retention.requestMonths": z.number().int().min(1).max(60),
@@ -48,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "tickets.dmOnReply": true,
   "requests.archiveDays": 14,
   "requests.logDecisions": true,
+  "requests.dmDeadlineHours": 2,
   "retention.ticketMonths": 12,
   "retention.requestMonths": 24,
   "retention.attachmentDays": 90,
@@ -73,6 +75,11 @@ export const SETTING_LABELS: Record<SettingKey, { label: string; help?: string; 
   "tickets.dmOnReply": { label: "DM an Spieler bei Team-Antwort", help: "Spieler können DMs zusätzlich selbst abschalten.", group: "Tickets" },
   "requests.archiveDays": { label: "Entschiedene Anträge archivieren nach … Tagen", group: "Anträge" },
   "requests.logDecisions": { label: "Entscheidungen im Discord-Log posten", group: "Anträge" },
+  "requests.dmDeadlineHours": {
+    label: "Frist bei geschlossenen DMs (Stunden)",
+    help: "Kommt eine DM nicht an, bekommt die Person einen Hinweis (privater Thread + Portal). Sind die DMs nach der Frist noch zu, wird ein offener Antrag automatisch abgelehnt – ohne Sperrfrist. 0 = aus (nur Hinweis im Portal).",
+    group: "Anträge",
+  },
   "retention.ticketMonths": { label: "Tickets löschen … Monate nach dem Schließen", group: "Löschfristen" },
   "retention.requestMonths": { label: "Anträge löschen … Monate nach der Entscheidung", group: "Löschfristen" },
   "retention.attachmentDays": { label: "Bild-Anhänge löschen nach … Tagen", group: "Löschfristen" },

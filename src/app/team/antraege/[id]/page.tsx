@@ -19,6 +19,7 @@ import { liveChannels, type LiveChannelScope } from "@/lib/live-channels";
 import { CommentBox, DecisionPanel, RequestComposer, RequestSideActions, VoteButtons } from "@/components/requests/RequestTeamPanel";
 import { hasCertificate, verificationCode } from "@/lib/requests/certificate";
 import { certificateUrl } from "@/lib/requests/certificate-db";
+import { DmNoticeButton } from "@/components/requests/DmNoticeButton";
 
 export const metadata: Metadata = { title: "Antrag" };
 
@@ -228,6 +229,28 @@ export default async function TeamRequestPage({ params }: { params: Promise<{ id
                 </p>
               )}
             </div>
+
+            {(() => {
+              const open = ["SUBMITTED", "IN_REVIEW", "QUESTION"].includes(r.status);
+              const hours = settings["requests.dmDeadlineHours"];
+              const canNotice = open && hours > 0 && !r.dmDeadlineAt && !r.dmNoticeManualAt && !r.applicant.guildBanned && !r.applicant.dmOptOut && !r.isTest;
+              if (!r.dmDeadlineAt && !r.applicant.dmClosedAt && !canNotice) return null;
+              return (
+                <div className="nv-card p-4 space-y-2">
+                  <p className="nv-mono">Discord-DMs</p>
+                  {r.dmDeadlineAt ? (
+                    <p className="text-sm">
+                      ⏰ Hinweis „DMs öffnen“ ist raus (privater Thread im Support-Kanal + Portal). Frist bis <strong>{formatDayTime(r.dmDeadlineAt)}</strong> – sind die DMs
+                      dann noch zu, wird der Antrag automatisch abgelehnt (ohne Sperrfrist).
+                    </p>
+                  ) : r.applicant.dmClosedAt ? (
+                    <p className="text-sm">📭 DMs an diese Person kommen nicht an (zuletzt {formatRelative(r.applicant.dmClosedAt)}). Im Portal sieht sie einen Hinweis.</p>
+                  ) : null}
+                  {r.dmNoticeManualAt && !r.dmDeadlineAt && <p className="text-xs text-muted">Den Hinweis hat das Team für diesen Antrag schon einmal ausgelöst.</p>}
+                  {canNotice && <DmNoticeButton requestId={r.id} hours={hours} />}
+                </div>
+              );
+            })()}
 
             <div className="nv-card p-4 space-y-3">
               <p className="nv-mono">Abstimmung</p>

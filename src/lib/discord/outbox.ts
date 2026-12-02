@@ -9,7 +9,7 @@
 import type { RESTPostAPIChannelMessageJSONBody } from "discord-api-types/v10";
 import { classifyDiscordError, type DiscordApi } from "@/lib/discord/client";
 
-export type DmPurpose = "ticket_reply" | "ticket_status" | "ticket_reminder" | "request_message" | "request_decision" | "request_link";
+export type DmPurpose = "ticket_reply" | "ticket_status" | "ticket_reminder" | "request_message" | "request_decision" | "request_link" | "request_confirmation";
 
 export type OutboxPayload =
   | { type: "DM"; discordUserId: string; message: RESTPostAPIChannelMessageJSONBody; purpose: DmPurpose }

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requirePlayer } from "@/lib/auth/session";
 import { categoryLabel } from "@/lib/tickets/categories";
 import { ACTIVE_TICKET_STATUSES } from "@/lib/tickets/status";
+import { DmClosedNotice } from "@/components/DmClosedNotice";
 import { Container, EmptyState, PageHero, RequestStatusBadge, TicketStatusBadge, formatRelative } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Meine Tickets", robots: { index: false } };
@@ -51,6 +52,7 @@ export default async function DashboardPage() {
         Alle deine Tickets – egal ob im Portal oder per Discord erstellt.{waiting > 0 && <strong className="text-fg"> {waiting} {waiting === 1 ? "Ticket wartet" : "Tickets warten"} auf deine Antwort.</strong>}
       </PageHero>
       <Container>
+        <DmClosedNotice user={user} className="mb-8" />
         <section aria-labelledby="aktiv">
           <h2 id="aktiv" className="nv-mono mb-3">
             Offen ({active.length})

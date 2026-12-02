@@ -70,7 +70,8 @@ export async function submitRequest(input: {
 
   const publicId = await nextPublicId(env().REQUEST_ID_PREFIX);
   const now = new Date();
-  const request = await db.$transaction(async (tx) => {
+  const confirmDm = !input.user.dmOptOut && !input.user.isTest && !isTestDiscordId(input.user.discordId);
+  const { request, systemMessageId } = await db.$transaction(async (tx) => {
     const r = await tx.request.create({
       data: {
         publicId,
@@ -93,12 +94,33 @@ export async function submitRequest(input: {
       const provider = clipProvider(url);
       if (provider) await tx.attachment.create({ data: { ownerId: input.user.id, kind: "LINK", url, provider, requestId: r.id } });
     }
-    await tx.requestMessage.create({ data: { requestId: r.id, authorName: "System", kind: "SYSTEM", body: `Antrag eingereicht (${type.title}).` } });
-    return r;
+    const m = await tx.requestMessage.create({
+      data: { requestId: r.id, authorName: "System", kind: "SYSTEM", body: `Antrag eingereicht (${type.title}).`, deliveryStatus: confirmDm ? "PENDING" : "NOT_SENT" },
+    });
+    return { request: r, systemMessageId: m.id };
   });
   await audit("request.submit", { actorId: input.user.id, targetType: "request", targetId: request.id, meta: { publicId, type: type.slug } });
 
   const jobIds: string[] = [];
+  // Eingangsbestätigung per DM. Kommt sie nicht an (DMs zu), startet der Hinweis mit Frist (lib/requests/dm-deadline.ts).
+  if (confirmDm) {
+    const job = await enqueue(
+      {
+        type: "DM",
+        discordUserId: input.user.discordId,
+        purpose: "request_confirmation",
+        message: buildRequestDm({
+          publicId,
+          typeTitle: type.title,
+          title: "Antrag eingegangen",
+          body: "Danke, dein Antrag ist bei uns. Sobald sich etwas tut – Rückfrage oder Entscheidung –, bekommst du hier eine DM. Alles Weitere läuft im Portal.",
+          url: requestUrl(request.id),
+        }),
+      },
+      { requestMessageId: systemMessageId },
+    );
+    jobIds.push(job.id);
+  }
   const logChannel = env().DISCORD_LOG_CHANNEL_ID;
   if (logChannel && !request.isTest) {
     const sensitive = type.visibleFrom !== "SUPPORT";

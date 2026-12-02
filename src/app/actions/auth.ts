@@ -8,7 +8,9 @@ function safeCallback(url: unknown): string {
 
 export async function signInAction(formData: FormData) {
   const { signIn } = await import("@/auth");
-  await signIn("discord", { redirectTo: safeCallback(formData.get("callbackUrl")) });
+  const { isUserInstallEnabled, loginAuthorizationParams } = await import("@/lib/discord/app-install");
+  // App gleich mit hinzufügen (DMs auch bei geschlossenen Server-DMs) – nur, wenn Discord das für unsere App erlaubt
+  await signIn("discord", { redirectTo: safeCallback(formData.get("callbackUrl")) }, loginAuthorizationParams(await isUserInstallEnabled()));
 }
 
 export async function signOutAction() {

@@ -114,3 +114,19 @@ export async function aiRequestSummaryAction(requestId: string): Promise<ActionR
     return toActionError(e);
   }
 }
+
+/** Hinweis „DMs öffnen“ (privater Thread + Frist) von Hand – einmal pro Antrag. */
+export async function requestDmNoticeAction(requestId: string): Promise<ActionResult> {
+  try {
+    const { user, viewer } = await team();
+    const { loadRequestForTeam } = await import("@/lib/requests/service");
+    const r = await loadRequestForTeam(viewer, id.parse(requestId));
+    const { startDmNotice } = await import("@/lib/requests/dm-deadline");
+    const res = await startDmNotice(r.id, { mode: "manual", actorId: user.id, actorName: user.globalName || user.username });
+    if (!res.ok) return { ok: false, error: res.error };
+    revalidatePath(`/team/antraege/${r.id}`);
+    return { ok: true, message: "Hinweis ist raus – die Frist läuft." };
+  } catch (e) {
+    return toActionError(e);
+  }
+}

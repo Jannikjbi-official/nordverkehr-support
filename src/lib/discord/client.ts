@@ -14,6 +14,8 @@ export const DISCORD_CODES = {
   UNKNOWN_CHANNEL: 10003,
   MISSING_ACCESS: 50001,
   CANNOT_DM_USER: 50007,
+  /** „no mutual guilds“ – kommt auch, wenn jemand auf dem Server ist, dort aber DMs ausgeschaltet hat */
+  NO_MUTUAL_GUILDS: 50278,
   MISSING_PERMISSIONS: 50013,
 } as const;
 
@@ -48,7 +50,8 @@ export function classifyDiscordError(err: unknown): DiscordRequestError {
   if (err instanceof DiscordRequestError) return err;
   if (err instanceof DiscordAPIError) {
     const code = err.code;
-    if (code === DISCORD_CODES.CANNOT_DM_USER) {
+    // 50007 und 50278 heißen beide „DMs zu“ (Server-DMs aus → Discord meldet 50278, obwohl die Person auf dem Server ist)
+    if (code === DISCORD_CODES.CANNOT_DM_USER || code === DISCORD_CODES.NO_MUTUAL_GUILDS) {
       return new DiscordRequestError("Der Nutzer hat Direktnachrichten deaktiviert.", "dm_closed", code, err.status);
     }
     if (code === DISCORD_CODES.UNKNOWN_CHANNEL) {
@@ -95,6 +98,12 @@ export interface DiscordApi {
   postMessage(channelId: string, body: RESTPostAPIChannelMessageJSONBody): Promise<string>;
   editMessage(channelId: string, messageId: string, body: RESTPostAPIChannelMessageJSONBody): Promise<void>;
   deleteMessage(channelId: string, messageId: string): Promise<void>;
+  /** Privaten Thread (ohne Startnachricht) anlegen – nur eingeladene Personen und wer „Threads verwalten“ darf, sehen ihn. */
+  createPrivateThread?(channelId: string, name: string, autoArchiveMinutes?: 60 | 1440 | 4320 | 10080): Promise<string>;
+  /** Person zu einem Thread hinzufügen. */
+  addThreadMember?(threadId: string, userId: string): Promise<void>;
+  /** Thread archivieren und sperren (nur noch lesbar). Gelöschte Threads sind kein Fehler. */
+  closeThread?(threadId: string): Promise<void>;
 }
 
 /** DM-Kanal-ID pro Nutzer (ändert sich bei Discord nicht) – spart einen Aufruf pro DM */
@@ -150,6 +159,25 @@ export function createDiscordApi(token: string, opts: { timeoutMs?: number } = {
     async deleteMessage(channelId, messageId) {
       try {
         await rest.delete(Routes.channelMessage(channelId, messageId));
+      } catch (err) {
+        const e = classifyDiscordError(err);
+        if (e.kind === "not_found") return;
+        throw e;
+      }
+    },
+    async createPrivateThread(channelId, name, autoArchiveMinutes = 1440) {
+      // Typ 12 = privater Thread; invitable: false → nur Moderatoren laden weitere Personen ein
+      const ch = await wrap(
+        () => rest.post(Routes.threads(channelId), { body: { name: name.slice(0, 100), type: 12, invitable: false, auto_archive_duration: autoArchiveMinutes } }) as Promise<APIChannel>,
+      );
+      return ch.id;
+    },
+    async addThreadMember(threadId, userId) {
+      await wrap(() => rest.put(Routes.threadMembers(threadId, userId)));
+    },
+    async closeThread(threadId) {
+      try {
+        await rest.patch(Routes.channel(threadId), { body: { archived: true, locked: true } });
       } catch (err) {
         const e = classifyDiscordError(err);
         if (e.kind === "not_found") return;

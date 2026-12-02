@@ -177,6 +177,12 @@ export async function handleComponent(i: Interaction): Promise<Response> {
   const user = await userOf(i);
   if (!user) return json(ephemeral("Das hat nicht geklappt."));
   if (action.kind === "panelRequest") return json(await requestLinks(user));
+  if (action.kind === "dmCheck") {
+    // Probe-DM + ggf. Neuzustellung; Thread-Posts erst nach der Antwort (Discord wartet nur 3 s)
+    const { checkDmNow } = await import("@/lib/requests/dm-deadline");
+    const r = await checkDmNow(user.id, { requestId: action.requestId, later: (fn) => after(() => fn().catch((e) => console.error("[dm-deadline]", e))) });
+    return json(ephemeral(r.message));
+  }
   return handleTicketAction(user, action);
 }
 

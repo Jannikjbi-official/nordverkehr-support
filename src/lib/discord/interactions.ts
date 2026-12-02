@@ -12,6 +12,7 @@
  *  nvs:t:rate:<ticketId>:<1-5>    Bewertung aus der DM
  *  nvs:t:ratec:<ticketId>:<1-5>   Knopf „Kommentar hinzufügen“ → Modal
  *  nvs:t:ratem:<ticketId>:<1-5>   Modal mit Kommentar abgeschickt
+ *  nvs:dmcheck:<requestId>       „DMs sind offen – jetzt prüfen“ (privater Thread bei geschlossenen DMs)
  *
  * Tickets laufen nur im Portal – es gibt keine Discord-Threads und kein Antworten
  * über Discord. Discord: Panel, Formular, DMs.
@@ -61,6 +62,7 @@ export const ids = {
   rate: (ticketId: string, stars: number) => `nvs:t:rate:${ticketId}:${stars}`,
   rateComment: (ticketId: string, stars: number) => `nvs:t:ratec:${ticketId}:${stars}`,
   rateModal: (ticketId: string, stars: number) => `nvs:t:ratem:${ticketId}:${stars}`,
+  dmCheck: (requestId: string) => `nvs:dmcheck:${requestId}`,
 };
 
 export type SupportAction =
@@ -70,7 +72,8 @@ export type SupportAction =
   | { kind: "newTicket"; category: string }
   | { kind: "rate"; ticketId: string; stars: number }
   | { kind: "rateComment"; ticketId: string; stars: number }
-  | { kind: "rateModal"; ticketId: string; stars: number };
+  | { kind: "rateModal"; ticketId: string; stars: number }
+  | { kind: "dmCheck"; requestId: string };
 
 const ID = "([a-z0-9]{10,40})";
 
@@ -85,6 +88,8 @@ export function parseCustomId(customId: string): SupportAction | null {
   if (m) return { kind: "rate", ticketId: m[1], stars: Number(m[2]) };
   m = customId.match(new RegExp(`^nvs:t:rate([cm]):${ID}:([1-5])$`, "i"));
   if (m) return { kind: m[1].toLowerCase() === "c" ? "rateComment" : "rateModal", ticketId: m[2], stars: Number(m[3]) };
+  m = customId.match(new RegExp(`^nvs:dmcheck:${ID}$`, "i"));
+  if (m) return { kind: "dmCheck", requestId: m[1] };
   return null;
 }
 
