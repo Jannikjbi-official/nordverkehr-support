@@ -179,25 +179,53 @@ export async function handleComponent(i: Interaction): Promise<Response> {
   return handleTicketAction(user, action);
 }
 
-/** Einziger Ticket-Knopf in Discord: Bewertung aus der DM nach dem Schließen */
+/** Einzige Ticket-Knöpfe in Discord: Bewertung aus der DM nach dem Schließen (+ Kommentar) */
 async function handleTicketAction(user: User, action: SupportAction): Promise<Response> {
+  if (action.kind === "rateComment") {
+    return json(
+      modal(ids.rateModal(action.ticketId, action.stars), `Bewertung: ${"★".repeat(action.stars)}`, [
+        textInput("comment", "Was war gut, was können wir besser machen?", { style: 2, required: false, max: 1000, placeholder: "Optional – das Team liest jeden Kommentar." }),
+      ]),
+    );
+  }
   if (action.kind !== "rate") return json(ephemeral("Dieser Knopf ist veraltet – Tickets laufen im Portal."));
   const t = await db.ticket.findUnique({ where: { id: action.ticketId } });
   if (!t || t.creatorId !== user.id) return json(ephemeral("Bewerten kann nur, wer das Ticket erstellt hat."));
   try {
     const { rateTicket } = await import("@/lib/tickets/service");
-    await rateTicket(user, t.id, action.stars);
-    return json(ephemeral(`Danke für deine Bewertung (${"★".repeat(action.stars)})! Einen Kommentar kannst du im Portal ergänzen: ${ticketLink(t.id)}`));
+    await rateTicket(user, t.id, action.stars, t.ratingComment ?? undefined);
+    return json(
+      ephemeral(`Danke für deine Bewertung (${"★".repeat(action.stars)})! Magst du noch kurz sagen, was gut oder schlecht lief?`, [
+        buttonRowRaw([
+          { type: 2, style: 2, label: "Kommentar hinzufügen", emoji: { name: "💬" }, custom_id: ids.rateComment(t.id, action.stars) },
+          { type: 2, style: 5, label: "Im Portal ansehen", url: ticketLink(t.id) },
+        ]),
+      ]),
+    );
   } catch (e) {
     return json(ephemeral(toActionError(e).error));
   }
 }
+
+const buttonRowRaw = (components: unknown[]) => ({ type: 1, components });
 
 export async function handleModal(i: Interaction): Promise<Response> {
   const action = parseCustomId(i.data?.custom_id ?? "");
   if (!action) return json(ephemeral("Dieses Formular ist veraltet."));
   const user = await userOf(i);
   if (!user) return json(ephemeral("Das hat nicht geklappt."));
+
+  if (action.kind === "rateModal") {
+    const t = await db.ticket.findUnique({ where: { id: action.ticketId } });
+    if (!t || t.creatorId !== user.id) return json(ephemeral("Bewerten kann nur, wer das Ticket erstellt hat."));
+    try {
+      const { rateTicket } = await import("@/lib/tickets/service");
+      await rateTicket(user, t.id, action.stars, modalValue(i.data, "comment"));
+      return json(ephemeral(`Danke! Deine Bewertung (${"★".repeat(action.stars)}) mit Kommentar ist gespeichert.`));
+    } catch (e) {
+      return json(ephemeral(toActionError(e).error));
+    }
+  }
 
   if (action.kind === "newTicket") {
     const cat = getCategory(action.category);

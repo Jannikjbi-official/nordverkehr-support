@@ -86,7 +86,12 @@ export default async function HomePage() {
             <h3 className="nv-headline text-2xl mt-4">
               Nichts gefunden? <em>Ticket auf.</em>
             </h3>
-            <p className="text-muted mt-2 text-sm">Technik, Spielerbeschwerde, Bug oder Regelfrage – im Portal oder per Knopf in unserem Discord. Beides landet am selben Ort.</p>
+            <p className="text-muted mt-2 text-sm">Technik, Spielerbeschwerde, Bug, Regelfrage oder Rückerstattung verlorener Items – im Portal oder per Knopf in unserem Discord. Beides landet am selben Ort. Bekannte Fehler stehen im{" "}
+              <Link href="/bugs" className="nv-link">
+                Bug-Tracker
+              </Link>
+              .
+            </p>
             <Link href="/tickets/neu" className="nv-btn nv-btn-primary mt-5">
               Ticket erstellen <ArrowRight size={16} aria-hidden />
             </Link>
@@ -96,7 +101,7 @@ export default async function HomePage() {
             <h3 className="nv-headline text-2xl mt-4">
               Etwas Formelles? <em>Antrag.</em>
             </h3>
-            <p className="text-muted mt-2 text-sm">Entbannung, Einspruch gegen eine Strafe, Namensänderung, Rückerstattung, Fraktion – mit festem Ablauf und begründeter Entscheidung.</p>
+            <p className="text-muted mt-2 text-sm">Entbannung, Einspruch gegen eine Strafe, Namensänderung, Fraktion – mit festem Ablauf und begründeter Entscheidung.</p>
             <Link href="/antraege" className="nv-btn nv-btn-ghost mt-5">
               Zu den Anträgen <ArrowRight size={16} aria-hidden />
             </Link>

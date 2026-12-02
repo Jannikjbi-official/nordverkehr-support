@@ -84,9 +84,10 @@ export function buildPanelMessage(input: { helpUrl: string; requestsUrl: string 
     text(
       [
         "### 🎮 Spiel & Roleplay  →  Portal",
-        "Alles, was mit **IC**, dem Spiel oder dem Server zu tun hat: Technik & Verbindung, Bugs, Spielerbeschwerden, Fragen zum Regelwerk, Shop & Zahlung.",
+        "Alles, was mit **IC**, dem Spiel oder dem Server zu tun hat: Technik & Verbindung, Bugs, Spielerbeschwerden, Fragen zum Regelwerk, Shop & Zahlung, Rückerstattung verlorener Items.",
         "> 🎫 **Ticket** – für Probleme und Fragen. Antworten vom Team bekommst du per DM, den Verlauf im Portal.",
-        "> 📄 **Antrag** – für formelle Sachen mit Entscheidung: Entbannung, Einspruch, Namensänderung, Rückerstattung …",
+        "> 📄 **Antrag** – für formelle Sachen mit Entscheidung: Entbannung, Einspruch, Namensänderung …",
+        "> 🐞 **Bug-Tracker** – bekannte Fehler mit Stand; „Betrifft mich auch“ zeigt uns, was am meisten stört.",
       ].join("\n"),
     ),
     separator(true, 2),
@@ -105,5 +106,6 @@ export function buildPanelMessage(input: { helpUrl: string; requestsUrl: string 
       ],
       { label: "Hilfe-Center", url: input.helpUrl },
     ),
+    linkButtons([{ label: "🐞 Bug-Tracker", url: `${input.helpUrl.replace(/\/$/, "")}/bugs` }]),
   ]);
 }

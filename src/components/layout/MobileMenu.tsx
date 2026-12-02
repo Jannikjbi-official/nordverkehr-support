@@ -28,6 +28,7 @@ export function MobileMenu({ discordInvite, mainSiteUrl, bewerbungUrl }: Props) 
   const portal = [
     { href: "/", label: "Hilfe-Center" },
     { href: "/status", label: "Serverstatus" },
+    { href: "/bugs", label: "Bug-Tracker" },
     { href: "/tickets/neu", label: "Ticket erstellen" },
     { href: "/dashboard", label: "Meine Tickets" },
     { href: "/antraege", label: "Anträge" },

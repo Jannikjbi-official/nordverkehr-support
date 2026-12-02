@@ -17,10 +17,14 @@ import { Avatar, Notice, PriorityBadge, TicketStatusBadge, formatDayTime, format
 import { LiveMessages, LiveThreadProvider } from "@/components/live/Live";
 import { liveChannels, type LiveChannelScope } from "@/lib/live-channels";
 import { TicketComposer, TicketSideControls } from "@/components/team/TicketControls";
+import { TicketBugPanel } from "@/components/team/BugControls";
+import { RefundPanel } from "@/components/team/RefundPanel";
+import { REFUND_CATEGORY } from "@/lib/refunds/model";
+import { canSeeSanctions } from "@/lib/perms";
 
 export const metadata: Metadata = { title: "Ticket" };
 
-const EVENT_LABEL: Record<string, string> = { created: "erstellt", status: "Status", claim: "übernommen", release: "freigegeben", transfer: "weitergegeben", priority: "Priorität" };
+const EVENT_LABEL: Record<string, string> = { created: "erstellt", status: "Status", claim: "übernommen", release: "freigegeben", transfer: "weitergegeben", priority: "Priorität", bug: "Bug-Tracker", refund: "Rückerstattung" };
 
 export default async function TeamTicketPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -32,12 +36,14 @@ export default async function TeamTicketPage({ params }: { params: Promise<{ id:
   if (!t0 || !teamCanSeeTicket(viewer, t0)) notFound();
   if (t0.sensitivity !== "NORMAL") await audit("ticket.view", { actorId: user.id, targetType: "ticket", targetId: t0.id });
 
-  const [t, settings, members, templates, events, otherTickets] = await Promise.all([
+  const [t, settings, members, templates, events, otherTickets, bugs, warnings] = await Promise.all([
     db.ticket.findUniqueOrThrow({
       where: { id },
       include: {
         creator: true,
         claimedBy: { select: { id: true, globalName: true, username: true } },
+        bug: { select: { id: true, publicId: true, title: true, status: true } },
+        refund: true,
         messages: { orderBy: { createdAt: "asc" }, include: { attachments: { select: { id: true, kind: true, url: true, provider: true, fileName: true } } } },
       },
     }),
@@ -46,6 +52,17 @@ export default async function TeamTicketPage({ params }: { params: Promise<{ id:
     db.messageTemplate.findMany({ where: { scope: { in: ["ticket", "all"] } }, orderBy: { order: "asc" } }),
     db.ticketEvent.findMany({ where: { ticketId: id }, orderBy: { createdAt: "desc" }, take: 20 }),
     db.ticket.count({ where: { creatorId: t0.creatorId, NOT: { id } } }),
+    // Für die Bug-Verknüpfung: offene Einträge zuerst
+    db.bugReport.findMany({ where: { hidden: false }, orderBy: [{ status: "asc" }, { updatedAt: "desc" }], take: 100, select: { id: true, publicId: true, title: true, status: true } }),
+    // Aktive Verwarnungen (bzw. Strafen für Moderation/Leitung) der Person
+    db.sanction.count({
+      where: {
+        subjectDiscordId: (await db.user.findUniqueOrThrow({ where: { id: t0.creatorId }, select: { discordId: true } })).discordId,
+        liftedAt: null,
+        OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }],
+        ...(canSeeSanctions(viewer) ? {} : { kind: "WARNING" as const }),
+      },
+    }),
   ]);
   const fields = displayFields(t.category, t.fields);
   const name = (u: { globalName: string | null; username: string }) => u.globalName || u.username;
@@ -154,6 +171,11 @@ export default async function TeamTicketPage({ params }: { params: Promise<{ id:
                 </div>
               </div>
               {t.creator.guildBanned && <p className="nv-pill nv-tone-danger mt-3">Vom Discord gebannt</p>}
+              {warnings > 0 && t.creator.id !== user.id && (
+                <Link href={`/team/spieler/${t.creator.id}`} className="nv-pill nv-tone-warn mt-3 inline-flex">
+                  {warnings} aktive {canSeeSanctions(viewer) ? "Einträge" : warnings === 1 ? "Verwarnung" : "Verwarnungen"} – Akte ansehen
+                </Link>
+              )}
               <dl className="mt-3 space-y-1.5 text-sm">
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted">Erstellt</dt>
@@ -190,6 +212,26 @@ export default async function TeamTicketPage({ params }: { params: Promise<{ id:
               templates={[]}
               vars={{}}
             />
+            {t.category === REFUND_CATEGORY && (
+              <RefundPanel
+                ticketId={t.id}
+                canDecide={access.isMod && t.creatorId !== user.id}
+                closed={t.status === "CLOSED"}
+                review={
+                  t.refund
+                    ? {
+                        outcome: t.refund.outcome,
+                        granted: t.refund.granted,
+                        reason: t.refund.reason,
+                        decidedByName: t.refund.decidedByName,
+                        decidedAt: t.refund.decidedAt?.toISOString() ?? null,
+                        completedAt: t.refund.completedAt?.toISOString() ?? null,
+                      }
+                    : null
+                }
+              />
+            )}
+            {(t.category === "bug" || t.bug) && <TicketBugPanel ticketId={t.id} subject={t.subject} linked={t.bug} bugs={bugs} />}
             {fields.length > 0 && (
               <div className="nv-card p-4">
                 <p className="nv-mono mb-2">Angaben</p>
@@ -198,7 +240,17 @@ export default async function TeamTicketPage({ params }: { params: Promise<{ id:
                     <div key={f.label}>
                       <dt className="text-muted">{f.label}</dt>
                       <dd className="break-words">
-                        {/^https:\/\//.test(f.value) ? (
+                        {f.type === "links" ? (
+                          <ul className="space-y-0.5">
+                            {f.value.split(/\s+/).filter(Boolean).map((l) => (
+                              <li key={l}>
+                                <a href={l} target="_blank" rel="noopener noreferrer nofollow" className="nv-link break-all">
+                                  {l}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : /^https:\/\//.test(f.value) ? (
                           <a href={f.value} target="_blank" rel="noopener noreferrer nofollow" className="nv-link">
                             {f.value}
                           </a>

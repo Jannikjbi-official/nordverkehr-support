@@ -170,6 +170,21 @@ export function getDiscordApi(): DiscordApi {
   return singleton;
 }
 
+/** Öffentliches Discord-Profil per Bot (null = gibt es nicht). Für die Spieler-Akte per Discord-ID. */
+export async function fetchDiscordUser(userId: string): Promise<{ id: string; username: string; globalName: string | null; avatar: string | null } | null> {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  if (!token) throw new DiscordRequestError("DISCORD_BOT_TOKEN fehlt.", "config");
+  const rest = new REST({ version: "10", timeout: 8000, retries: 1 }).setToken(token);
+  try {
+    const u = (await rest.get(Routes.user(userId))) as { id: string; username: string; global_name?: string | null; avatar?: string | null };
+    return { id: u.id, username: u.username, globalName: u.global_name ?? null, avatar: u.avatar ?? null };
+  } catch (err) {
+    const e = classifyDiscordError(err);
+    if (e.kind === "not_found") return null;
+    throw e;
+  }
+}
+
 /** Nur für Tests. */
 export function setDiscordApiForTests(api: DiscordApi | null) {
   singleton = api;

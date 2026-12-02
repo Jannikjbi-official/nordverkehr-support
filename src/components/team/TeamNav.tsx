@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Article,
+  Bug,
   ChartBar,
   ChatsCircle,
   ClockCounterClockwise,
@@ -12,6 +13,7 @@ import {
   House,
   ListChecks,
   Pulse,
+  Star,
   Ticket,
   Users,
 } from "@phosphor-icons/react/ssr";
@@ -21,11 +23,13 @@ const ITEMS = [
   { href: "/team", label: "Übersicht", icon: House, exact: true },
   { href: "/team/tickets", label: "Tickets", icon: Ticket },
   { href: "/team/antraege", label: "Anträge", icon: FileText },
-  { href: "/team/spieler", label: "Spieler", icon: Users },
+  { href: "/team/spieler", label: "Spieler-Akten", icon: Users },
+  { href: "/team/bugs", label: "Bug-Tracker", icon: Bug },
   { href: "/team/artikel", label: "Hilfe-Artikel", icon: Article },
   { href: "/team/status", label: "Statusseite", icon: Pulse },
   { href: "/team/bausteine", label: "Nachrichtenbausteine", icon: ChatsCircle },
   { href: "/team/statistiken", label: "Statistiken", icon: ChartBar },
+  { href: "/team/bewertungen", label: "Bewertungen", icon: Star },
 ];
 const LEAD = [
   { href: "/team/admin/antragsarten", label: "Antragsarten", icon: ListChecks },

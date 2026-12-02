@@ -98,7 +98,15 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         <Stat label="Tickets" value={tickets.length} hint={`${tickets.filter((t) => t.source === "DISCORD").length} davon per Discord`} />
         <Stat label="Erste Antwort (Median)" value={formatDuration(median(firstResp))} hint={`Ø ${formatDuration(average(firstResp))}`} />
         <Stat label="Lösungszeit (Median)" value={formatDuration(median(resolution))} hint={`Ø ${formatDuration(average(resolution))}`} />
-        <Stat label="Zufriedenheit" value={ratings.length ? `${average(ratings)!.toFixed(1)} ★` : "–"} hint={`${ratings.length} Bewertungen`} />
+        <Stat
+          label="Zufriedenheit"
+          value={ratings.length ? `${average(ratings)!.toFixed(1)} ★` : "–"}
+          hint={
+            <Link href="/team/bewertungen" className="nv-link">
+              {ratings.length} Bewertungen ansehen
+            </Link>
+          }
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

@@ -7,6 +7,7 @@ import { Suspense } from "react";
 export const PORTAL_LINKS = [
   { href: "/", label: "Hilfe", match: (p: string) => p === "/" || p.startsWith("/hilfe") || p.startsWith("/suche") },
   { href: "/status", label: "Status", match: (p: string) => p.startsWith("/status") },
+  { href: "/bugs", label: "Bugs", match: (p: string) => p.startsWith("/bugs") },
   { href: "/dashboard", label: "Tickets", match: (p: string) => p.startsWith("/dashboard") || p.startsWith("/tickets") },
   { href: "/antraege", label: "Anträge", match: (p: string) => p.startsWith("/antraege") },
 ];

@@ -6,7 +6,7 @@
 // mit einem anderen Projekt geteilt wird.
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
   // Ohne Rust-Engine (spart ~18 MB pro Server-Route auf Vercel);
   // die Datenbank wird über den JavaScript-Treiber `pg` angesprochen.
   previewFeatures = ["queryCompiler", "driverAdapters"]
@@ -148,6 +148,22 @@ enum OutboxType {
   THREAD_UPDATE
 }
 
+/// Bug-Tracker: gemeldet → bekannt → in Arbeit → behoben
+enum BugStatus {
+  REPORTED
+  KNOWN
+  IN_PROGRESS
+  FIXED
+}
+
+/// Ergebnis der Rückerstattungs-Prüfung
+enum RefundOutcome {
+  PENDING
+  APPROVED
+  PARTIAL
+  REJECTED
+}
+
 enum OutboxStatus {
   PENDING
   PROCESSING
@@ -207,6 +223,7 @@ model User {
   requestMessages RequestMessage[]
   cooldowns       Cooldown[]
   articles        HelpArticle[]
+  bugVotes        BugVote[]
 
   @@map("sup_users")
 }
@@ -245,6 +262,8 @@ model Sanction {
   issuedByName      String?
   liftedAt          DateTime?
   liftedNote        String?
+  /// Ticket, aus dem die Verwarnung/Strafe entstanden ist (optional)
+  ticketId          String?
   createdById       String?
   createdAt         DateTime       @default(now())
 
@@ -397,6 +416,10 @@ model Ticket {
   ratingComment String?
   ratedAt       DateTime?
 
+  /// Verknüpfter Eintrag im öffentlichen Bug-Tracker
+  bugId String?
+  bug   BugReport? @relation(fields: [bugId], references: [id], onDelete: SetNull)
+
   /// Transkript (Markdown), beim Schließen erzeugt
   transcript String?
   isTest     Boolean  @default(false)
@@ -406,8 +429,10 @@ model Ticket {
   messages    TicketMessage[]
   events      TicketEvent[]
   attachments Attachment[]
+  refund      RefundReview?
 
   @@index([creatorId])
+  @@index([bugId])
   @@index([status, updatedAt])
   @@index([claimedById])
   @@map("sup_tickets")
@@ -485,6 +510,74 @@ model Attachment {
   @@index([requestId])
   @@index([ownerId])
   @@map("sup_attachments")
+}
+
+/// Prüfung einer Rückerstattung (Ticket-Kategorie „rueckerstattung“)
+model RefundReview {
+  id            String        @id @default(cuid())
+  ticketId      String        @unique
+  ticket        Ticket        @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  outcome       RefundOutcome @default(PENDING)
+  /// Was erstattet wird (Items, Betrag) – sieht der Spieler
+  granted       String?
+  /// Begründung – sieht der Spieler
+  reason        String?
+  decidedById   String?
+  decidedByName String?
+  decidedAt     DateTime?
+  /// Im Spiel erstattet (erledigt)
+  completedAt   DateTime?
+  completedById String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@map("sup_refund_reviews")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Öffentlicher Bug-Tracker
+// ─────────────────────────────────────────────────────────────
+
+/// Öffentlicher Bug-Eintrag. Titel/Beschreibung schreibt das Team selbst –
+/// nie Ticket-Inhalte 1:1 übernehmen (keine privaten Daten öffentlich).
+model BugReport {
+  id          String    @id @default(cuid())
+  /// NVB-2026-0001
+  publicId    String    @unique
+  title       String
+  description String
+  /// Bereich, z. B. Fahrzeuge, Jobs, Handy
+  area        String?
+  status      BugStatus @default(REPORTED)
+  /// Öffentliche Notiz zum Stand (z. B. Workaround)
+  statusNote  String?
+  /// Ausgeblendet (z. B. Doppelung, kein Bug)
+  hidden      Boolean   @default(false)
+  votesCount  Int       @default(0)
+  createdById String?
+  fixedAt     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  votes   BugVote[]
+  tickets Ticket[]
+
+  @@index([status, updatedAt])
+  @@map("sup_bugs")
+}
+
+/// „Betrifft mich auch“ – eine Stimme pro Person und Bug
+model BugVote {
+  id        String    @id @default(cuid())
+  bugId     String
+  bug       BugReport @relation(fields: [bugId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([bugId, userId])
+  @@index([userId])
+  @@map("sup_bug_votes")
 }
 
 // ─────────────────────────────────────────────────────────────

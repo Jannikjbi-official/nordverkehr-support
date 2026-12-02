@@ -13,7 +13,7 @@ import { UserError } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { checkSpam } from "@/lib/spam";
 import { canReceiveTicket, sensitivityFor, teamCanSeeTicket, type Viewer } from "@/lib/perms";
-import { categoryLabel, fieldsSchema, getCategory } from "@/lib/tickets/categories";
+import { categoryLabel, fieldsSchema, getCategory, linkLines } from "@/lib/tickets/categories";
 import { ACTIVE_TICKET_STATUSES, TICKET_STATUS_LABEL, TICKET_STATUS_LABEL_TEAM, canTransition, statusAfterMessage } from "@/lib/tickets/status";
 import { clipProvider } from "@/lib/uploads/links";
 import { enqueue } from "@/lib/discord/outbox-db";
@@ -114,7 +114,12 @@ export async function createTicket(input: CreateTicketInput) {
   if (teamComplaint && input.source === "DISCORD") throw new UserError("Beschwerden über Teammitglieder gehen nur im Portal.");
   const sensitivity: Sensitivity = teamComplaint ? "TEAM_COMPLAINT" : sensitivityFor(category.sensitivity, accusedDiscordIds);
 
-  const links = [...(input.links ?? []), ...(typeof fields.clip === "string" && fields.clip ? [fields.clip] : [])];
+  const links = [
+    ...(input.links ?? []),
+    ...(typeof fields.clip === "string" && fields.clip ? [fields.clip] : []),
+    // Beweis-Links (Rückerstattung) zusätzlich als Anhänge – so stehen sie auch im Verlauf
+    ...category.fields.filter((f) => f.type === "links").flatMap((f) => linkLines(fields[f.key])),
+  ];
   const publicId = await nextPublicId(env().TICKET_ID_PREFIX);
   const now = new Date();
   const ticket = await db.$transaction(async (tx) => {

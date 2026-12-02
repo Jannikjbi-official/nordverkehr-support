@@ -19,6 +19,8 @@ type Mods = {
   queries: typeof import("@/lib/team/queries");
   outbox: typeof import("@/lib/discord/outbox-db");
   client: typeof import("@/lib/discord/client");
+  bugs: typeof import("@/lib/bugs/service");
+  refunds: typeof import("@/lib/refunds/service");
 };
 let m: Mods;
 
@@ -57,6 +59,8 @@ beforeAll(async () => {
     queries: await import("@/lib/team/queries"),
     outbox: await import("@/lib/discord/outbox-db"),
     client: await import("@/lib/discord/client"),
+    bugs: await import("@/lib/bugs/service"),
+    refunds: await import("@/lib/refunds/service"),
   };
   m.client.setDiscordApiForTests(fakeApi);
   const { ensureBaseData } = await import("@/lib/setup/base-seed");
@@ -239,5 +243,76 @@ describe("Tickets: Web + DM (ohne Discord-Threads)", () => {
     const player = await m.db.user.findFirstOrThrow({ where: { discordId: "555555555555555555" } });
     await m.tickets.createTicket({ creator: player, category: "sonstiges", subject: "Drittes Ticket", body: "Noch eine ganz andere Frage zum Server.", fields: {}, source: "WEB" });
     await expect(m.tickets.createTicket({ creator: player, category: "sonstiges", subject: "Viertes Ticket", body: "Und noch eine weitere, völlig neue Frage.", fields: {}, source: "WEB" })).rejects.toThrow("offene Tickets");
+  });
+});
+
+describe("Bug-Tracker, Rückerstattung, Bewertung (neue Funktionen)", () => {
+  const playerOf = async (discordId: string, username: string) =>
+    m.db.user.upsert({ where: { discordId }, create: { discordId, username, discordCreatedAt: new Date("2020-01-01"), inGuild: true }, update: {} });
+
+  it("Bug aus einem Ticket: öffentlich nur Team-Text, Abstimmung, Status-Hinweis im Ticket", async () => {
+    const player = await playerOf("666666666666666666", "bugmelder");
+    const voter = await playerOf("666666666666666667", "betroffen");
+    const { ticket } = await m.tickets.createTicket({ creator: player, category: "bug", subject: "Tank leer nach Tanken", body: "Nach dem Tanken zeigt die Anzeige wieder leer an.", fields: { where: "Tankstelle Paleto", steps: "Tanken, losfahren" }, source: "WEB" });
+    const { u: jonas, v } = await viewer("jonas.support");
+
+    await expect(m.bugs.createBug(jonas, v, { title: "Tankanzeige", description: "Melder <@666666666666666666> sagt …", ticketId: ticket.id })).rejects.toThrow("Discord-ID");
+    const bug = await m.bugs.createBug(jonas, v, { title: "Tankanzeige springt auf leer", description: "Nach dem Tanken zeigt die Anzeige wieder 0 % an.", ticketId: ticket.id });
+    expect(bug.publicId).toMatch(/^NVB-\d{4}-\d{4}$/);
+    expect((await m.db.ticket.findUniqueOrThrow({ where: { id: ticket.id } })).bugId).toBe(bug.id);
+
+    // Öffentliche Auswahl enthält keine Ticket-Daten
+    const pub = await m.db.bugReport.findUniqueOrThrow({ where: { id: bug.id }, select: m.bugs.PUBLIC_BUG_SELECT });
+    expect(JSON.stringify(pub)).not.toContain("bugmelder");
+    expect(pub._count.tickets).toBe(1);
+
+    expect(await m.bugs.toggleBugVote(voter, bug.id)).toEqual({ voted: true, votes: 1 });
+    expect(await m.bugs.toggleBugVote(player, bug.id)).toEqual({ voted: true, votes: 2 });
+    expect(await m.bugs.toggleBugVote(voter, bug.id)).toEqual({ voted: false, votes: 1 });
+
+    await m.bugs.updateBug(jonas, bug.id, { title: bug.title, description: bug.description, status: "FIXED" });
+    const sys = await m.db.ticketMessage.findFirst({ where: { ticketId: ticket.id, kind: "SYSTEM", body: { contains: "Behoben" } } });
+    expect(sys).not.toBeNull();
+    // Behoben: keine neuen Stimmen mehr
+    await expect(m.bugs.toggleBugVote(voter, bug.id)).rejects.toThrow("behoben");
+  });
+
+  it("Rückerstattung: nur Moderation sieht und entscheidet, Ergebnis im Ticket", async () => {
+    const player = await playerOf("777777777777777777", "verlierer");
+    const { ticket } = await m.tickets.createTicket({
+      creator: player,
+      category: "rueckerstattung",
+      subject: "Items nach Neustart weg",
+      body: "Nach dem Restart um 20 Uhr war mein Inventar leer.",
+      fields: { lossType: "Items", what: "3× Reparaturkasten", date: "2026-12-01", time: "20:00", how: "Server-Neustart", evidence: "https://medal.tv/clips/abc", ingame: "Lars Petersen" },
+      source: "WEB",
+    });
+    expect(ticket.sensitivity).toBe("MOD_ONLY");
+    // Beweis-Link landet auch als Anhang
+    expect(await m.db.attachment.count({ where: { ticketId: ticket.id, kind: "LINK" } })).toBe(1);
+
+    const { u: jonas, v: vSupport } = await viewer("jonas.support");
+    await expect(m.refunds.decideRefund(vSupport, jonas, ticket.id, { outcome: "APPROVED", granted: "x", reason: "passt so" })).rejects.toThrow();
+
+    const { u: hanna, v } = await viewer("hanna.mod");
+    await expect(m.refunds.decideRefund(v, hanna, ticket.id, { outcome: "APPROVED", granted: "", reason: "Clip eindeutig" })).rejects.toThrow("erstattet");
+    await expect(m.refunds.completeRefund(v, hanna, ticket.id)).rejects.toThrow("genehmigt");
+    await m.refunds.decideRefund(v, hanna, ticket.id, { outcome: "PARTIAL", granted: "2× Reparaturkasten", reason: "Im Clip sind nur zwei zu sehen." });
+    const review = await m.db.refundReview.findUniqueOrThrow({ where: { ticketId: ticket.id } });
+    expect(review.outcome).toBe("PARTIAL");
+    expect(await m.db.ticketMessage.count({ where: { ticketId: ticket.id, kind: "SYSTEM", body: { contains: "Teilweise genehmigt" } } })).toBe(1);
+    await m.refunds.completeRefund(v, hanna, ticket.id);
+    await expect(m.refunds.decideRefund(v, hanna, ticket.id, { outcome: "REJECTED", reason: "doch nicht" })).rejects.toThrow("erledigt");
+  });
+
+  it("Bewertung erst nach dem Schließen, mit Kommentar", async () => {
+    const player = await playerOf("888888888888888888", "bewerter");
+    const { ticket } = await m.tickets.createTicket({ creator: player, category: "sonstiges", subject: "Kurze Frage", body: "Wann ist der nächste Server-Neustart?", fields: {}, source: "WEB" });
+    await expect(m.tickets.rateTicket(player, ticket.id, 5)).rejects.toThrow("geschlossen");
+    await m.tickets.closeByPlayer(player, ticket.id);
+    await m.tickets.rateTicket(player, ticket.id, 2, "Hat lange gedauert");
+    const t = await m.db.ticket.findUniqueOrThrow({ where: { id: ticket.id } });
+    expect(t.rating).toBe(2);
+    expect(t.ratingComment).toBe("Hat lange gedauert");
   });
 });

@@ -28,18 +28,20 @@ Hilfe-Center, Tickets und Anträge für **Nordverkehr** (Hamburg-Roleplay, Start
 - Artikel in Markdown mit Inhaltsverzeichnis, „Zuletzt aktualisiert“, verwandten Artikeln und anonymem „Hat dir das geholfen?“ (+ Kommentar).
 - **Volltextsuche mit Tippfehler-Toleranz** (eigener Index, kein Datenbank-Volltextindex nötig): „whitlist“, „salty chat“, „metagamming“ finden die richtigen Artikel. Suchbegriffe ohne Treffer landen anonym in der Statistik.
 - **Statusseite:** Gameserver (FiveM, Spieler online, 60 s gecacht), TeamSpeak, bekannte Probleme und Wartungen.
+- **Bug-Tracker** (`/bugs`): bekannte Fehler mit Status gemeldet → bekannt → in Arbeit → behoben, Suche, Sortierung nach Stimmen. Eingeloggte Spieler stimmen mit „Betrifft mich auch“ ab. Titel und Beschreibung schreibt das Team selbst – öffentlich sind nie Ticket-Inhalte, nur die Anzahl der Meldungen (Discord-IDs, E-Mails, Telefonnummern, Tebex- und Ticket-IDs werden beim Speichern abgelehnt).
 - 14 Start-Artikel (u. a. „SaltyChat verbindet nicht“, „Wie komme ich auf die Whitelist?“, „FiveM startet nicht“, „Was ist Metagaming?“, „Wie stelle ich einen Entbannungsantrag?“).
 
 ### Tickets – im Portal, Benachrichtigung per Discord-DM
-- Kategorien Technik, Spielerbeschwerde, Bug, Frage zum Regelwerk, Sonstiges – je Kategorie eigene Pflichtfelder (Beschwerde: Datum, Uhrzeit, Beteiligte, Clip-Link oder Begründung).
+- Kategorien Technik, Spielerbeschwerde, Bug, Frage zum Regelwerk, Shop & Zahlung, **Rückerstattung (Items/Geld)**, Sonstiges – je Kategorie eigene Pflichtfelder (Beschwerde: Datum, Uhrzeit, Beteiligte, Clip-Link oder Begründung; Rückerstattung: was, wann, wie, Beweis-Links).
+- **Rückerstattung:** nur Moderation/Leitung sieht und prüft; Ergebnis (genehmigt / teilweise / abgelehnt) mit „was wird erstattet“ und Begründung, die der Spieler im Ticket und per DM bekommt; danach „im Spiel erstattet“ abhaken.
 - Vor dem Absenden: passende Hilfe-Artikel („Vielleicht hilft dir das schon“).
 - Anhänge: Screenshots (neu codiert, ohne Metadaten, max. 8 MB, max. 5) und Clip-Links (YouTube, Twitch, Medal).
 - **Discord:** Panel mit Knopf → Kategorie-Auswahl → Formular → Ticket im Portal. Geschrieben wird **nur im Portal** (keine Threads, kein Abgleich – spart Rechenzeit auf Vercel); Discord liefert DMs bei Antworten und die Bewertungs-Knöpfe.
 - Status offen → in Bearbeitung → wartet auf Spieler → gelöst → geschlossen, automatisch nach Antworten. DM vom NV Lotse bei jeder Antwort (abschaltbar).
-- Bewertung 1–5 Sterne + Kommentar (auch per Knopf in der DM), Auto-Schließen nach X Tagen mit Erinnerung vorher, Transkript für Spieler und Team.
+- Bewertung 1–5 Sterne + Kommentar nach dem Schließen – im Portal oder per Knopf in der DM (danach „Kommentar hinzufügen“ öffnet ein Discord-Fenster), Auto-Schließen nach X Tagen mit Erinnerung vorher, Transkript für Spieler und Team.
 
 ### Anträge (getrennt von Tickets)
-- Entbannung, Einspruch gegen Verwarnung/Strafe, Namensänderung, Charakter-Tod (CK), Rückerstattung, Fraktionswechsel/-gründung, Sonstiges – **im Team-Bereich frei verwaltbar** (Felder, Pflichtangaben, wer sieht/entscheidet, Vier-Augen, Sperrfristen je Bannart).
+- Entbannung, Einspruch gegen Verwarnung/Strafe, Namensänderung, Charakter-Tod (CK), Rückerstattung (alt – neu als Ticket-Kategorie), Fraktionswechsel/-gründung, Sonstiges – **im Team-Bereich frei verwaltbar** (Felder, Pflichtangaben, wer sieht/entscheidet, Vier-Augen, Sperrfristen je Bannart).
 - **Gebannte Spieler** loggen sich ganz normal mit Discord ein und sehen **nur** den Entbannungsantrag und den Stand ihrer Anträge.
 - Ehrlichkeits-Checkbox, nur ein offener Antrag je Art, Sperrfrist nach Ablehnung.
 - **Vier-Augen-Prinzip:** Vorschlag + Zustimmung einer zweiten Person (Moderation/Leitung). Wer die Strafe ausgesprochen hat, zählt nie als zweite Person.
@@ -49,7 +51,10 @@ Hilfe-Center, Tickets und Anträge für **Nordverkehr** (Hamburg-Roleplay, Start
 
 ### Team-Bereich
 - Tickets als Liste und **Kanban** (Drag & Drop), Filter, Suche, Priorität, Tags, Claim, Weitergabe, interne Notizen.
-- Nachrichtenbausteine mit Platzhaltern und Live-Vorschau, Spielerprofil (Tickets, Anträge, Banns/Verwarnungen, Notizen).
+- Nachrichtenbausteine mit Platzhaltern und Live-Vorschau.
+- **Spieler-Akte** pro Discord-ID: Tickets, Anträge, Verwarnungen/Strafen mit Verlauf (eingetragen, aufgehoben, abgelaufen), Notizen und eine gemeinsame Zeitleiste. Verwarnungen trägt das ganze Team ein (optional mit Bezug zu einem Ticket), Bann/Kick/Jail/Geldstrafe nur Moderation/Leitung. Suche auch nach Discord-IDs ohne Portal-Konto (Akte per Bot mit Discord-Profil anlegen); aktive Einträge stehen auch im Ticket.
+- **Bug-Tracker** im Team: Einträge anlegen/bearbeiten, Tickets verknüpfen (direkt aus dem Ticket), Bug-Tickets ohne Eintrag auf einen Blick. Statuswechsel schreibt einen Hinweis in die verknüpften Tickets.
+- **Bewertungen:** Schnitt, Quote, Verteilung, nach Kategorie und Teammitglied (Einzelwerte nur Moderation/Leitung), Kommentare mit Sterne-Filter.
 - Artikel-Editor mit Vorschau und Entwurf/Veröffentlicht, Statusseite pflegen.
 - Statistiken (Kategorie/Zeitraum, erste Antwort, Lösungszeit, Zufriedenheit, Auslastung, Suchen ohne Treffer, Artikel mit vielen „Nein“), Audit-Log, CSV-Export.
 - **KI (optional):** Antwort-Entwürfe auf Basis der Hilfe-Artikel, Zusammenfassungen, Vorschlag für Kategorie/Priorität. Bei Anträgen nur neutrale Zusammenfassung. Die KI sendet nie selbst und entscheidet nichts.

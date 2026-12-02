@@ -9,6 +9,8 @@ import { Container, Notice, TicketStatusBadge, formatDayTime } from "@/component
 import { LiveMessages, LiveThreadProvider } from "@/components/live/Live";
 import { liveChannels, type LiveChannelScope } from "@/lib/live-channels";
 import { PlayerTicketActions } from "@/components/tickets/PlayerTicketActions";
+import { BUG_STATUS_LABEL, BUG_STATUS_TONE } from "@/lib/bugs/model";
+import { REFUND_CATEGORY, REFUND_OUTCOME_LABEL, REFUND_OUTCOME_TONE } from "@/lib/refunds/model";
 
 export const metadata: Metadata = { title: "Ticket", robots: { index: false } };
 
@@ -24,6 +26,9 @@ export default async function PlayerTicketPage({ params, searchParams }: { param
     include: {
       messages: { where: { kind: { not: "INTERNAL" } }, orderBy: { createdAt: "asc" }, include: { attachments: { select: { id: true, kind: true, url: true, provider: true, fileName: true } } } },
       claimedBy: { select: { globalName: true, username: true } },
+      // Öffentlicher Bug-Eintrag (falls verknüpft und nicht ausgeblendet)
+      bug: { select: { publicId: true, title: true, status: true, hidden: true } },
+      refund: { select: { outcome: true, granted: true, reason: true, decidedAt: true, completedAt: true } },
     },
   });
   const fields = displayFields(t.category, t.fields);
@@ -72,6 +77,50 @@ export default async function PlayerTicketPage({ params, searchParams }: { param
                 </Link>
               )}
             </div>
+            {t.category === REFUND_CATEGORY && (
+              <div className="nv-card p-5 space-y-2 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="nv-mono">Prüfung</p>
+                  <span className={`nv-pill nv-tone-${REFUND_OUTCOME_TONE[t.refund?.outcome ?? "PENDING"]}`}>{REFUND_OUTCOME_LABEL[t.refund?.outcome ?? "PENDING"]}</span>
+                </div>
+                {!t.refund || t.refund.outcome === "PENDING" ? (
+                  <p className="text-muted">Das Team prüft deine Angaben und Beweise. Das Ergebnis mit Begründung steht dann hier.</p>
+                ) : (
+                  <>
+                    {t.refund.granted && (
+                      <p>
+                        <span className="text-muted block">Erstattet wird</span>
+                        <span className="whitespace-pre-line">{t.refund.granted}</span>
+                      </p>
+                    )}
+                    {t.refund.reason && (
+                      <p>
+                        <span className="text-muted block">Begründung</span>
+                        <span className="whitespace-pre-line">{t.refund.reason}</span>
+                      </p>
+                    )}
+                    <p className="text-xs text-muted">
+                      Entschieden {formatDayTime(t.refund.decidedAt)}
+                      {t.refund.completedAt ? ` · im Spiel erstattet ${formatDayTime(t.refund.completedAt)}` : ""}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+            {t.bug && !t.bug.hidden && (
+              <div className="nv-card p-5 space-y-2 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="nv-mono">Bug-Tracker</p>
+                  <span className={`nv-pill nv-tone-${BUG_STATUS_TONE[t.bug.status]}`}>{BUG_STATUS_LABEL[t.bug.status]}</span>
+                </div>
+                <p>
+                  <Link href={`/bugs/${t.bug.publicId}`} className="nv-link">
+                    {t.bug.title}
+                  </Link>
+                </p>
+                <p className="text-xs text-muted">Dein Bug ist öffentlich eingetragen (ohne deine Daten). Dort siehst du immer den aktuellen Stand.</p>
+              </div>
+            )}
             {fields.length > 0 && (
               <div className="nv-card p-5">
                 <p className="nv-mono mb-3">Deine Angaben</p>
@@ -79,7 +128,7 @@ export default async function PlayerTicketPage({ params, searchParams }: { param
                   {fields.map((f) => (
                     <div key={f.label}>
                       <dt className="text-muted">{f.label}</dt>
-                      <dd className="break-words">{f.value}</dd>
+                      <dd className="break-words whitespace-pre-line">{f.value}</dd>
                     </div>
                   ))}
                 </dl>

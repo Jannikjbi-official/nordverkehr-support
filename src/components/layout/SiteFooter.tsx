@@ -25,6 +25,7 @@ export function SiteFooter() {
             <p className="nv-mono mb-3">Support</p>
             <Link className="block text-fg-2 hover:text-fg" href="/">Hilfe-Center</Link>
             <Link className="block text-fg-2 hover:text-fg" href="/status">Serverstatus</Link>
+            <Link className="block text-fg-2 hover:text-fg" href="/bugs">Bug-Tracker</Link>
             <Link className="block text-fg-2 hover:text-fg" href="/tickets/neu">Ticket erstellen</Link>
             <Link className="block text-fg-2 hover:text-fg" href="/antraege">Anträge</Link>
             <Link className="block text-fg-2 hover:text-fg" href="/konto">Konto &amp; Daten</Link>

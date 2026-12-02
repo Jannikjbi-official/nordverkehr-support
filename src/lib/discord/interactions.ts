@@ -10,6 +10,8 @@
  *  nvs:cat                        Auswahlmenü Kategorie → Modal
  *  nvs:new:<kategorie>            Modal abgeschickt → Ticket (weiter geht's im Portal)
  *  nvs:t:rate:<ticketId>:<1-5>    Bewertung aus der DM
+ *  nvs:t:ratec:<ticketId>:<1-5>   Knopf „Kommentar hinzufügen“ → Modal
+ *  nvs:t:ratem:<ticketId>:<1-5>   Modal mit Kommentar abgeschickt
  *
  * Tickets laufen nur im Portal – es gibt keine Discord-Threads und kein Antworten
  * über Discord (spart Rechenzeit auf Vercel). Discord: Panel, Formular, DMs.
@@ -57,6 +59,8 @@ export const ids = {
   categorySelect: "nvs:cat",
   newTicket: (category: string) => `nvs:new:${category}`,
   rate: (ticketId: string, stars: number) => `nvs:t:rate:${ticketId}:${stars}`,
+  rateComment: (ticketId: string, stars: number) => `nvs:t:ratec:${ticketId}:${stars}`,
+  rateModal: (ticketId: string, stars: number) => `nvs:t:ratem:${ticketId}:${stars}`,
 };
 
 export type SupportAction =
@@ -64,7 +68,9 @@ export type SupportAction =
   | { kind: "panelRequest" }
   | { kind: "categorySelect" }
   | { kind: "newTicket"; category: string }
-  | { kind: "rate"; ticketId: string; stars: number };
+  | { kind: "rate"; ticketId: string; stars: number }
+  | { kind: "rateComment"; ticketId: string; stars: number }
+  | { kind: "rateModal"; ticketId: string; stars: number };
 
 const ID = "([a-z0-9]{10,40})";
 
@@ -77,6 +83,8 @@ export function parseCustomId(customId: string): SupportAction | null {
   if (m) return { kind: "newTicket", category: m[1] };
   m = customId.match(new RegExp(`^nvs:t:rate:${ID}:([1-5])$`, "i"));
   if (m) return { kind: "rate", ticketId: m[1], stars: Number(m[2]) };
+  m = customId.match(new RegExp(`^nvs:t:rate([cm]):${ID}:([1-5])$`, "i"));
+  if (m) return { kind: m[1].toLowerCase() === "c" ? "rateComment" : "rateModal", ticketId: m[2], stars: Number(m[3]) };
   return null;
 }
 

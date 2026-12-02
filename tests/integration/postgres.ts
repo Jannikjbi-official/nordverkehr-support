@@ -25,7 +25,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   const { default: EmbeddedPostgres } = await import("embedded-postgres");
   const dir = await mkdtemp(path.join(tmpdir(), "nvs-pg-"));
   const port = 55000 + Math.floor(Math.random() * 2000);
-  const pg = new EmbeddedPostgres({ databaseDir: path.join(dir, "data"), user: "postgres", password: "postgres", port, persistent: false, onLog: () => {} });
+  const pg = new EmbeddedPostgres({ databaseDir: path.join(dir, "data"), user: "postgres", password: "postgres", port, persistent: false, onLog: () => {}, initdbFlags: ["--encoding=UTF8", "--locale=C"] });
   await pg.initialise();
   await pg.start();
   await pg.createDatabase("nvs_test");

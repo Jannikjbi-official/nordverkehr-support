@@ -46,7 +46,7 @@ export function FieldInput({ f, value, onChange, error }: { f: FieldDef; value: 
   return (
     <div className="space-y-1.5">
       {label}
-      {f.type === "textarea" ? (
+      {f.type === "textarea" || f.type === "links" ? (
         <textarea className="nv-input min-h-28" maxLength={f.max} {...common} value={v} placeholder={f.placeholder} onChange={(e) => onChange(e.target.value)} required={f.required} />
       ) : f.type === "select" ? (
         <Select
@@ -180,6 +180,20 @@ export function TicketForm({ initialCategory, initialSubject, team, needsConsent
               {visibleFields.map((f) => (
                 <FieldInput key={f.key} f={f} value={fields[f.key]} error={errors[f.key]} onChange={(v) => setFields((s) => ({ ...s, [f.key]: v }))} />
               ))}
+              {category === "bug" && (
+                <p className="nv-help">
+                  Schau vorher kurz in den{" "}
+                  <Link href="/bugs" className="nv-link" target="_blank">
+                    Bug-Tracker
+                  </Link>
+                  {" "}– ist der Fehler schon bekannt, reicht dort ein Klick auf „Betrifft mich auch“.
+                </p>
+              )}
+              {category === "rueckerstattung" && (
+                <p className="nv-help">
+                  Nur für Verluste <strong>im Spiel</strong>. Probleme mit einem echten Kauf im Shop laufen über „Shop &amp; Zahlung“. Das Team prüft deine Angaben und schreibt dir das Ergebnis mit Begründung hier ins Ticket.
+                </p>
+              )}
               {teamComplaint && (
                 <div className="rounded-xl border border-red-line bg-red-soft p-4 space-y-3">
                   <p className="flex items-center gap-2 font-semibold text-sm">

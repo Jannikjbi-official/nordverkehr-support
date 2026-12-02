@@ -2,7 +2,7 @@
  * Startdaten: Hilfe-Kategorien, Antragsarten, Nachrichtenbausteine.
  * Werden bei einer leeren Datenbank automatisch angelegt (ohne Demo-Daten).
  */
-import type { FieldDef } from "@/lib/tickets/categories";
+import type { FieldDef } from "@/lib/requests/model";
 import type { Outcome } from "@/lib/requests/model";
 import type { TeamLevel } from "@prisma/client";
 

@@ -3,10 +3,11 @@
  */
 import { z } from "zod";
 import type { OutcomeCategory, RequestStatus } from "@prisma/client";
-import type { FieldDef } from "@/lib/tickets/categories";
+import type { FieldDef as TicketFieldDef, FieldType } from "@/lib/tickets/categories";
 import { isAllowedClipUrl, CLIP_HOSTS_LABEL } from "@/lib/uploads/links";
 
-export type { FieldDef };
+/** Antragsfelder: wie Ticketfelder, aber ohne Mehrfach-Links */
+export type FieldDef = Omit<TicketFieldDef, "type"> & { type: Exclude<FieldType, "links"> };
 
 export interface Outcome {
   key: string;

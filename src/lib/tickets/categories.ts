@@ -6,7 +6,8 @@ import { z } from "zod";
 import type { Sensitivity } from "@prisma/client";
 import { isAllowedClipUrl, CLIP_HOSTS_LABEL } from "@/lib/uploads/links";
 
-export type FieldType = "text" | "textarea" | "date" | "time" | "url" | "select" | "checkbox";
+/** `links` = mehrzeilig, ein Clip-Link pro Zeile */
+export type FieldType = "text" | "textarea" | "date" | "time" | "url" | "select" | "checkbox" | "links";
 
 export interface FieldDef {
   key: string;
@@ -142,6 +143,38 @@ export const TICKET_CATEGORIES: TicketCategory[] = [
     ],
   },
   {
+    key: "rueckerstattung",
+    label: "Rückerstattung (Items/Geld)",
+    short: "Rückerstattung",
+    description: "Items, Geld oder ein Fahrzeug im Spiel verloren (z. B. durch einen Bug)? Mit Beweis prüfen wir eine Erstattung.",
+    icon: "coins",
+    // Wie bei den bisherigen Anträgen: Prüfung durch Moderation/Leitung
+    sensitivity: "MOD_ONLY",
+    fields: [
+      { key: "lossType", label: "Was hast du verloren?", type: "select", required: true, options: ["Items", "Ingame-Geld", "Fahrzeug", "Mehreres", "Sonstiges"] },
+      { key: "what", label: "Was genau?", type: "textarea", required: true, help: "Items mit Anzahl, Geldbetrag, Fahrzeug mit Kennzeichen …", placeholder: "z. B. 3× Reparaturkasten, 12.500 $ Bargeld", max: 1000 },
+      { key: "date", label: "Wann ist es passiert?", type: "date", required: true },
+      { key: "time", label: "Uhrzeit (ungefähr)", type: "time", required: true },
+      { key: "how", label: "Wie ist es passiert?", type: "textarea", required: true, help: "Was hast du gemacht, als es weg war? Server-Neustart, Absturz, Bug …", max: 2000 },
+      {
+        key: "evidence",
+        label: "Beweis-Links",
+        type: "links",
+        required: true,
+        help: `Ein Link pro Zeile (${CLIP_HOSTS_LABEL}). Screenshots kannst du zusätzlich unten anhängen. Ohne Beweis keine Erstattung.`,
+        placeholder: "https://medal.tv/…",
+        max: 1500,
+      },
+      { key: "ingame", label: "Ingame-Name", type: "text", required: true, help: "Der Charakter, der die Erstattung bekommen soll.", max: 80 },
+      { key: "bugRef", label: "Bug-Ticket oder Bug-Tracker-Nummer (falls vorhanden)", type: "text", placeholder: "z. B. NVB-2026-0003", max: 60 },
+    ],
+    discordFields: [
+      { key: "what", label: "Was hast du verloren? (Anzahl/Betrag)", style: 2, required: true, max: 1000, placeholder: "z. B. 3× Reparaturkasten, 12.500 $ Bargeld" },
+      { key: "date", label: "Wann? (Datum + ungefähre Uhrzeit)", style: 1, required: true, max: 40 },
+      { key: "evidence", label: "Beweis-Links (ein Link pro Zeile)", style: 2, required: true, max: 1500, placeholder: CLIP_HOSTS_LABEL },
+    ],
+  },
+  {
     key: "sonstiges",
     label: "Sonstiges",
     short: "Sonstiges",
@@ -164,8 +197,25 @@ export const categoryLabel = (key: string) => getCategory(key)?.label ?? key;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 
+/** Zeilen eines `links`-Feldes (leere Zeilen weg) */
+export const linkLines = (v: unknown) =>
+  String(v ?? "")
+    .split(/\s+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+
 function fieldSchema(f: FieldDef, lenient: boolean): z.ZodType<unknown> {
   if (f.type === "checkbox") return z.boolean().optional().default(false);
+  if (f.type === "links") {
+    const s = z
+      .string()
+      .trim()
+      .max(f.max ?? 2000)
+      .refine((v) => linkLines(v).every(isAllowedClipUrl), `Nur Links von ${CLIP_HOSTS_LABEL} – ein Link pro Zeile.`)
+      .refine((v) => linkLines(v).length <= 10, "Höchstens 10 Links.");
+    if (f.required) return s.refine((v) => linkLines(v).length > 0, `${f.label} fehlen.`);
+    return s.optional().default("");
+  }
   let s = z.string().trim().max(f.max ?? 2000);
   if (!lenient) {
     if (f.type === "date") s = s.refine((v) => !v || DATE_RE.test(v), "Bitte ein Datum wählen.") as unknown as typeof s;
@@ -196,14 +246,14 @@ export function fieldsSchema(category: TicketCategory, opts: { lenient?: boolean
 }
 
 /** Felder für die Anzeige (Label + Wert), leere weglassen */
-export function displayFields(categoryKey: string, fields: unknown): { label: string; value: string }[] {
+export function displayFields(categoryKey: string, fields: unknown): { label: string; value: string; type: FieldType }[] {
   const cat = getCategory(categoryKey);
   const values = (fields && typeof fields === "object" ? fields : {}) as Record<string, unknown>;
-  const out: { label: string; value: string }[] = [];
+  const out: { label: string; value: string; type: FieldType }[] = [];
   for (const f of cat?.fields ?? []) {
     const v = values[f.key];
     if (v === undefined || v === null || v === "" || v === false) continue;
-    out.push({ label: f.label, value: v === true ? "Ja" : String(v) });
+    out.push({ label: f.label, value: v === true ? "Ja" : String(v), type: f.type });
   }
   return out;
 }

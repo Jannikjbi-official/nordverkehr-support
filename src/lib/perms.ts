@@ -11,7 +11,7 @@
  *  4. Vier-Augen-Prinzip: Vorschlag + Zustimmung einer anderen Person; wer die
  *     Strafe ausgesprochen hat, zählt nie als zweite Person.
  */
-import type { Prisma, Sensitivity, TeamLevel } from "@prisma/client";
+import type { Prisma, SanctionKind, Sensitivity, TeamLevel } from "@prisma/client";
 import { atLeast } from "@/lib/auth/access";
 
 export interface Viewer {
@@ -143,7 +143,24 @@ export function checkPropose(viewer: Viewer, type: Pick<RequestTypeLike, "decide
 
 // ─── Spielerprofil ────────────────────────────────────────────
 
-/** Strafen (Banns, Verwarnungen) im Profil sehen: nur Moderation/Leitung */
+/** Alle Strafen (Banns, Kicks, Jail, Geldstrafen) im Profil sehen: nur Moderation/Leitung */
 export const canSeeSanctions = (viewer: Viewer) => atLeast(viewer.teamLevel, "MODERATION");
+/** Verwarnungen sieht das ganze Team (Spieler-Akte) */
+export const canSeeWarnings = (viewer: Viewer) => atLeast(viewer.teamLevel, "SUPPORT");
+
+/** Welche Strafarten darf `viewer` in der Akte sehen? */
+export function visibleSanctionKinds(viewer: Viewer): SanctionKind[] {
+  if (canSeeSanctions(viewer)) return ["BAN", "WARNING", "KICK", "JAIL", "FINE"];
+  if (canSeeWarnings(viewer)) return ["WARNING"];
+  return [];
+}
+
+/** Verwarnungen darf das ganze Team aussprechen, alles andere nur Moderation/Leitung. */
+export function canIssueSanction(viewer: Viewer, kind: SanctionKind): boolean {
+  return visibleSanctionKinds(viewer).includes(kind) && (kind === "WARNING" || atLeast(viewer.teamLevel, "MODERATION"));
+}
+
+/** Akte zu sich selbst: keine Notizen/Strafen (könnten Beschwerden betreffen) */
+export const canViewOwnFile = (viewer: Viewer, subjectDiscordId: string) => viewer.discordId !== subjectDiscordId;
 /** Verwaltung (Antragsarten, Einstellungen, Export, Audit-Log) */
 export const isLead = (viewer: Viewer) => viewer.teamLevel === "LEITUNG";
