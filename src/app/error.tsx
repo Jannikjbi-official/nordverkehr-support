@@ -12,11 +12,11 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     console.error(error);
   }, [error]);
   return (
-    <section className="pt-40 pb-16">
+    <section className="pt-28 pb-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-lg">
           <p className="nv-label">Fehler</p>
-          <h1 className="nv-headline text-5xl mt-4">
+          <h1 className="nv-headline text-4xl mt-4">
             Da hat was <em>gehakt.</em>
           </h1>
           <p className="text-muted mt-4">

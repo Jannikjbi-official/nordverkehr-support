@@ -23,7 +23,7 @@ export default async function TranscriptPage({ params }: { params: Promise<{ id:
   const isOwner = t.creatorId === user.id;
   if (!isOwner && !teamCanSeeTicket(viewerOf(user, access.teamLevel), t)) notFound();
   return (
-    <Container className="pt-32 sm:pt-36">
+    <Container className="pt-24 sm:pt-24">
       <div className="flex flex-wrap gap-2">
         <Link href={isOwner ? `/tickets/${t.id}` : `/team/tickets/${t.id}`} className="nv-btn nv-btn-quiet nv-btn-sm">
           <ArrowLeft size={14} aria-hidden /> Zum Ticket

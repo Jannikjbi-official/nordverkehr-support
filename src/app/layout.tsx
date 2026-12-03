@@ -31,7 +31,13 @@ export const metadata: Metadata = {
   title: { default: "Support-Center | Nordverkehr", template: "%s | Nordverkehr Support" },
   description:
     "Hilfe, Tickets und Anträge für Nordverkehr – Hamburg-Roleplay. Antworten finden, Ticket aufmachen, Entbannung oder Einspruch stellen.",
-  icons: { icon: "/logo.png", apple: "/logo.png" },
+  icons: {
+    icon: [
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   openGraph: {
     type: "website",
     siteName: "Nordverkehr Roleplay",

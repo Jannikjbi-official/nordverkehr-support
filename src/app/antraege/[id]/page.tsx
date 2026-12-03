@@ -42,7 +42,7 @@ export default async function PlayerRequestPage({ params, searchParams }: { para
 
   return (
     <LiveThreadProvider channels={liveChannels(scope)} viewerName={user.globalName || user.username}>
-      <Container className="pt-28 sm:pt-32 pb-16">
+      <Container className="pt-20 sm:pt-24 pb-16">
         <Link href="/antraege" className="nv-btn nv-btn-quiet nv-btn-sm">
           <ArrowLeft size={14} aria-hidden /> Meine Anträge
         </Link>

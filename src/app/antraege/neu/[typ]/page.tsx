@@ -29,7 +29,7 @@ export default async function NewRequestPage({ params }: { params: Promise<{ typ
   ];
 
   return (
-    <Container className="pt-28 sm:pt-32 pb-16">
+    <Container className="pt-20 sm:pt-24 pb-16">
       <Link href="/antraege" className="nv-btn nv-btn-quiet nv-btn-sm">
         <ArrowLeft size={14} aria-hidden /> Alle Anträge
       </Link>
@@ -38,7 +38,7 @@ export default async function NewRequestPage({ params }: { params: Promise<{ typ
         <IconTile name={type.icon} />
         <div className="min-w-0">
           <p className="nv-label">Antrag stellen</p>
-          <h1 className="nv-headline text-4xl sm:text-5xl mt-3">{type.title}</h1>
+          <h1 className="nv-headline text-3xl sm:text-4xl mt-3">{type.title}</h1>
           <p className="mt-3 text-muted max-w-2xl">{type.description}</p>
         </div>
       </header>

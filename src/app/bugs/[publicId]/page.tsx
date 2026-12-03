@@ -34,7 +34,7 @@ export default async function BugPage({ params }: { params: Promise<{ publicId: 
   const step = BUG_STATUSES.indexOf(b.status);
 
   return (
-    <Container className="pt-32 sm:pt-36 max-w-3xl">
+    <Container className="pt-24 sm:pt-24 max-w-3xl">
       <Link href="/bugs" className="nv-btn nv-btn-quiet nv-btn-sm">
         <ArrowLeft size={14} aria-hidden /> Bug-Tracker
       </Link>

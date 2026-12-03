@@ -13,15 +13,16 @@ export function SiteHeader() {
   return (
     <header className="fixed top-0 inset-x-0 z-40">
       <div className="h-[2px] bg-red" aria-hidden />
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-3 sm:pt-4">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-2 sm:pt-3">
         <nav
           aria-label="Hauptnavigation"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-line px-4 sm:px-5 py-2.5 backdrop-blur-xl"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-line px-3 sm:px-4 py-1.5 backdrop-blur-xl"
           style={{ background: "var(--nv-overlay)" }}
         >
           <div className="flex items-center gap-4 sm:gap-6 min-w-0">
-            <Link href="/" className="flex items-center gap-3 shrink-0" aria-label="Nordverkehr Support-Center – Startseite">
-              <Image src="/Nord-Verkehr-Wordmark.png" alt="Nordverkehr" width={753} height={148} loading="eager" fetchPriority="high" className="h-[22px] sm:h-[24px] w-auto" />
+            <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Nordverkehr Support-Center – Startseite">
+              <Image src="/support-logo.png" alt="" width={320} height={325} loading="eager" className="h-[26px] w-auto" />
+              <Image src="/Nord-Verkehr-Wordmark.png" alt="Nordverkehr" width={753} height={148} loading="eager" fetchPriority="high" className="h-[18px] sm:h-[20px] w-auto" />
               <span className="hidden sm:inline nv-mono !text-[0.65rem] border-l border-line pl-3">Support</span>
             </Link>
             <PortalNavLinks />

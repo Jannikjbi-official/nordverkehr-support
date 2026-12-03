@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: { default: "Team-Bereich", template: 
 
 export default function TeamLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="pt-24 sm:pt-28 pb-10">
+    <div className="pt-20 pb-10">
       <Container wide>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
           <Suspense fallback={<div className="hidden lg:block nv-skeleton h-96" />}>

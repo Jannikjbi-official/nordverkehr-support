@@ -2,6 +2,15 @@
 
 Neueste Änderungen oben.
 
+## 03.12.2026 – Kompakteres Portal und eigenes Logo
+
+### Geändert
+- **Alles kompakter:** Grundschrift 14 px statt 16/17 px, Abstände, Überschriften, Karten, Knöpfe, Eingabefelder und Tabellenzeilen zentral verkleinert (Design-Tokens in `globals.css`, `html` auf 87,5 %). Fließtext bleibt bei ~13 px, Hero und Header deutlich flacher.
+- **Handy:** Knöpfe und Felder bleiben auf Touch-Geräten mindestens 36 px hoch; Eingabefelder nutzen dort 16 px, damit iOS beim Antippen nicht hineinzoomt.
+
+### Neu
+- **Eigenes Logo fürs Support-Center:** das rote „n“ der Marke mit einem Hilfe-Badge („?“). Im Header, auf der Login-Seite, als Favicon/App-Icon, als Bild in Discord-Nachrichten (`/support-logo.png`) und im PDF-Bescheid.
+
 ## 03.12.2026 – DMs kommen auch bei geschlossenen Server-DMs an
 
 ### Neu

@@ -14,9 +14,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const hits = q.length >= 2 ? await searchArticles(q, { limit: 20, recordMiss: true }) : [];
 
   return (
-    <Container className="pt-32 sm:pt-36">
+    <Container className="pt-24 sm:pt-24">
       <p className="nv-label">Hilfe // Suche</p>
-      <h1 className="nv-headline text-4xl sm:text-5xl mt-4">{q ? <>Ergebnisse für <em>„{q}“</em></> : <>Hilfe <em>durchsuchen</em></>}</h1>
+      <h1 className="nv-headline text-3xl sm:text-4xl mt-4">{q ? <>Ergebnisse für <em>„{q}“</em></> : <>Hilfe <em>durchsuchen</em></>}</h1>
       <div className="mt-8 max-w-2xl">
         <SearchBox initial={q} size="md" autoFocus={!q} />
       </div>

@@ -62,8 +62,8 @@ export function SearchBox({ initial = "", autoFocus = false, size = "lg" }: { in
       <label htmlFor={`${listId}-input`} className="sr-only">
         Hilfe durchsuchen
       </label>
-      <div className={`flex items-center gap-3 rounded-2xl border border-line-strong bg-surface shadow-[var(--nv-shadow)] focus-within:border-red ${size === "lg" ? "px-5 py-4" : "px-4 py-2.5"}`}>
-        <MagnifyingGlass size={size === "lg" ? 24 : 18} className="text-muted shrink-0" aria-hidden />
+      <div className={`flex items-center gap-3 rounded-2xl border border-line-strong bg-surface shadow-[var(--nv-shadow)] focus-within:border-red ${size === "lg" ? "px-4 py-2.5" : "px-3 py-1.5"}`}>
+        <MagnifyingGlass size={size === "lg" ? 20 : 16} className="text-muted shrink-0" aria-hidden />
         <input
           id={`${listId}-input`}
           type="search"
@@ -90,7 +90,7 @@ export function SearchBox({ initial = "", autoFocus = false, size = "lg" }: { in
             } else if (e.key === "Escape") setOpen(false);
           }}
           placeholder="z. B. „SaltyChat“ oder „Whitelist“"
-          className={`flex-1 min-w-0 bg-transparent outline-none placeholder:text-faint ${size === "lg" ? "text-lg" : "text-base"}`}
+          className={`flex-1 min-w-0 bg-transparent outline-none placeholder:text-faint ${size === "lg" ? "text-base" : "text-sm"}`}
         />
         <button type="submit" className={`nv-btn nv-btn-primary ${size === "lg" ? "" : "nv-btn-sm"}`}>
           Suchen
@@ -104,7 +104,7 @@ export function SearchBox({ initial = "", autoFocus = false, size = "lg" }: { in
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => go(h.url)}
-                className={`w-full text-left rounded-lg px-3 py-2.5 flex items-start gap-3 ${i === active ? "bg-card-hover" : "hover:bg-card-hover"}`}
+                className={`w-full text-left rounded-lg px-3 py-2 flex items-start gap-2.5 ${i === active ? "bg-card-hover" : "hover:bg-card-hover"}`}
               >
                 <ArrowRight size={16} className="text-red-text mt-1 shrink-0" aria-hidden />
                 <span>

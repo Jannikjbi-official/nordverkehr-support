@@ -71,7 +71,7 @@ export function buildLogLine(line: string, opts: { url?: string | null; tone?: "
 export function buildPanelMessage(input: { helpUrl: string; requestsUrl: string }): RESTPostAPIChannelMessageJSONBody {
   return v2Message(BRAND_COLOR, [
     // Großes Banner oben (liegt im Portal unter /support-banner.png)
-    { type: 12, items: [{ media: { url: LOGO_URL.replace(/\/logo\.png$/, "/support-banner.png") } }] } as never,
+    { type: 12, items: [{ media: { url: LOGO_URL.replace(/\/support-logo\.png$/, "/support-banner.png") } }] } as never,
     section(
       [
         `-# NORDVERKEHR // SUPPORT`,

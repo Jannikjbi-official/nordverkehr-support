@@ -31,17 +31,17 @@ export function PageHero({
   compact?: boolean;
 }) {
   return (
-    <section className={cn("relative overflow-hidden", compact ? "pt-28 pb-8 sm:pt-32" : "pt-32 pb-12 sm:pt-40 sm:pb-16")}>
+    <section className={cn("relative overflow-hidden", compact ? "pt-20 pb-6 sm:pt-24" : "pt-24 pb-8 sm:pt-28 sm:pb-10")}>
       <div className="absolute inset-0 nv-hero-glow pointer-events-none" aria-hidden />
       <div className="absolute inset-0 nv-grid-bg opacity-60 pointer-events-none" aria-hidden />
       <Container className="relative">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <p className="nv-label nv-anim">{label}</p>
             <h1
               className={cn(
-                "nv-headline nv-anim mt-5",
-                compact ? "text-4xl sm:text-5xl" : "text-5xl sm:text-6xl lg:text-7xl",
+                "nv-headline nv-anim mt-3",
+                compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl lg:text-6xl",
               )}
               style={{ "--i": 1 } as React.CSSProperties}
             >
@@ -54,7 +54,7 @@ export function PageHero({
               )}
             </h1>
             {children && (
-              <div className="nv-anim mt-5 text-base sm:text-lg text-muted max-w-2xl" style={{ "--i": 2 } as React.CSSProperties}>
+              <div className="nv-anim mt-3 text-sm sm:text-base text-muted max-w-2xl" style={{ "--i": 2 } as React.CSSProperties}>
                 {children}
               </div>
             )}
@@ -74,7 +74,7 @@ export function SectionTitle({ label, title, emphasis, children }: { label: stri
   return (
     <div className="mb-8">
       <p className="nv-label">{label}</p>
-      <h2 className="nv-headline text-3xl sm:text-4xl mt-4">
+      <h2 className="nv-headline text-2xl sm:text-3xl mt-3">
         {title} {emphasis && <em>{emphasis}</em>}
       </h2>
       {children && <p className="mt-3 text-muted max-w-2xl">{children}</p>}
@@ -165,8 +165,8 @@ export function Avatar({
 export function EmptyState({ icon: IconC, title, children, action }: { icon?: Icon; title: string; children?: ReactNode; action?: ReactNode }) {
   const I = IconC ?? UsersThree;
   return (
-    <div className="nv-card p-10 text-center flex flex-col items-center gap-3">
-      <div className="h-12 w-12 rounded-xl grid place-items-center bg-red-soft text-red-text">
+    <div className="nv-card p-6 text-center flex flex-col items-center gap-2">
+      <div className="h-10 w-10 rounded-xl grid place-items-center bg-red-soft text-red-text">
         <I size={24} aria-hidden />
       </div>
       <h3 className="font-semibold text-lg">{title}</h3>

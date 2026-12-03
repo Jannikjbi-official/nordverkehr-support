@@ -34,7 +34,7 @@ export default async function ArticlePage({ params }: Props) {
     : await db.helpArticle.findMany({ where: { categoryId: a.categoryId, status: "PUBLISHED", NOT: { id: a.id } }, take: 3, include: { category: { select: { slug: true } } } });
 
   return (
-    <Container className="pt-32 sm:pt-36">
+    <Container className="pt-24 sm:pt-24">
       <nav aria-label="Brotkrumen" className="text-sm text-muted flex flex-wrap gap-1.5 items-center">
         <Link href="/" className="hover:text-fg">Hilfe</Link>
         <span aria-hidden>/</span>
@@ -43,7 +43,7 @@ export default async function ArticlePage({ params }: Props) {
       <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_260px]">
         <article className="min-w-0 max-w-3xl">
           <p className="nv-label">{a.category.title}</p>
-          <h1 className="nv-headline text-4xl sm:text-5xl mt-4">{a.title}</h1>
+          <h1 className="nv-headline text-3xl sm:text-4xl mt-4">{a.title}</h1>
           <p className="text-lg text-muted mt-4">{a.summary}</p>
           <p className="nv-mono mt-4">Zuletzt aktualisiert: {formatDay(a.contentUpdatedAt)}</p>
           <div className="nv-divider my-8" />

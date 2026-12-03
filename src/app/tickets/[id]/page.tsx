@@ -36,7 +36,7 @@ export default async function PlayerTicketPage({ params, searchParams }: { param
 
   return (
     <LiveThreadProvider channels={liveChannels(scope)} viewerName={user.globalName || user.username}>
-      <Container className="pt-32 sm:pt-36">
+      <Container className="pt-24 sm:pt-24">
         <Link href="/dashboard" className="nv-btn nv-btn-quiet nv-btn-sm">
           <ArrowLeft size={14} aria-hidden /> Meine Tickets
         </Link>

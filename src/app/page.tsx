@@ -14,13 +14,13 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="relative overflow-hidden pt-36 pb-16 sm:pt-44 sm:pb-20">
+      <section className="relative overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20">
         <div className="absolute inset-0 nv-hero-glow pointer-events-none" aria-hidden />
         <div className="absolute inset-0 nv-grid-bg opacity-60 pointer-events-none" aria-hidden />
         <Container className="relative">
           <div className="max-w-3xl mx-auto text-center">
             <p className="nv-label nv-anim justify-center w-full">Nordverkehr // Support</p>
-            <h1 className="nv-headline nv-anim mt-5 text-5xl sm:text-6xl lg:text-7xl" style={{ "--i": 1 } as React.CSSProperties}>
+            <h1 className="nv-headline nv-anim mt-5 text-3xl sm:text-4xl lg:text-6xl" style={{ "--i": 1 } as React.CSSProperties}>
               Wobei können wir <em>helfen?</em>
             </h1>
             <p className="nv-anim mt-5 text-base sm:text-lg text-muted" style={{ "--i": 2 } as React.CSSProperties}>
