@@ -11,6 +11,9 @@ Neueste Änderungen oben.
 ### Neu
 - **Eigenes Logo fürs Support-Center:** das rote „n“ der Marke mit einem Hilfe-Badge („?“). Im Header, auf der Login-Seite, als Favicon/App-Icon, als Bild in Discord-Nachrichten (`/support-logo.png`) und im PDF-Bescheid.
 
+### Technik
+- **Kleinere Docker-Images:** Web-Image ~216 MB statt ~289 MB (Node ohne npm/npx/corepack/yarn, Prisma-Dateien nur für Postgres). Setup-Image ~380 MB statt ~1,7 GB: Das Setup-Skript wird mit esbuild gebündelt und braucht nur noch `prisma`, `@prisma/client`, `@prisma/adapter-pg` und `dotenv` (Versionen aus dem Lockfile) statt aller Pakete samt Dev-Werkzeugen. Startbefehl kommt aus dem Dockerfile (`node setup.mjs`); in der Server-Compose wurde dafür der alte `command` (`npx tsx …`) entfernt.
+
 ## 03.12.2026 – DMs kommen auch bei geschlossenen Server-DMs an
 
 ### Neu
